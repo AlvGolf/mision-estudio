@@ -12,3 +12,4 @@ Claude Code y el Claude de la app trabajan en el mismo repositorio. Este archivo
 
 | Juego (carpeta) | Quién | Desde | Qué está haciendo |
 |---|---|---|---|
+| ingles-personas | Claude Code | 2026-12-01 | Juego nuevo de Inglés de 2º «Describir personas»: temario, artefacto y beta |
