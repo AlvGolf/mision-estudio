@@ -19,7 +19,7 @@
   {"en": "pretty", "es": "guapa", "grupo": "describing", "contrario": "ugly"},
   {"en": "ugly", "es": "feo", "grupo": "describing", "contrario": "pretty"},
   {"en": "handsome", "es": "guapo", "grupo": "describing"},
-  {"en": "old", "es": "viejo o mayor", "grupo": "describing", "contrario": "young"},
+  {"en": "old", "es": "mayor", "grupo": "describing", "contrario": "young"},
   {"en": "young", "es": "joven", "grupo": "describing", "contrario": "old"},
   {"en": "strong", "es": "fuerte", "grupo": "describing", "contrario": "weak"},
   {"en": "weak", "es": "débil", "grupo": "describing", "contrario": "strong"},
@@ -27,13 +27,14 @@
   {"en": "clean", "es": "limpio", "grupo": "describing", "contrario": "dirty"}
  ],
  "ojos_y_pelo": ["brown eyes", "blue eyes", "blonde hair", "black hair", "brown hair"],
- "ropa": "Las 12 prendas y los 11 colores de «La ropa en inglés» (ingles-ropa/temario.json), solo de repaso en «He's / She's wearing».",
+ "ropa": "Solo de repaso en «He's / She's wearing»: en el test, las 12 prendas y los 11 colores de «La ropa en inglés» y además «boots» (sale en la ficha; el padre dijo que sí el 1-dic); en los dibujos, dress o T-shirt con su color y las botas.",
  "gramatica": [
-  {"id": "plurales", "punto": "Plurales: child → children, person → people, woman → women, man → men, baby → babies; boy → boys, girl → girls", "test": "-", "escribir": "-", "ordenar": "-"},
-  {"id": "hes", "punto": "He's / She's + adjetivo: He's tall and young. She's short and young.", "test": "-", "escribir": "-", "ordenar": "-"},
-  {"id": "hes-got", "punto": "He's got / She's got + ojos y pelo: She's got blue eyes and blonde hair.", "test": "-", "escribir": "-", "ordenar": "-"},
-  {"id": "hes-wearing", "punto": "He's wearing / She's wearing + ropa con su color: She's wearing a red dress and yellow boots.", "test": "-", "escribir": "-", "ordenar": "-"},
-  {"id": "he-she", "punto": "He para un chico, she para una chica: el pronombre casa con el dibujo.", "test": "-", "escribir": "-", "ordenar": "-"},
-  {"id": "there-is-are", "punto": "There is + uno (There is a boy. There is a cat in a hat.); There are + más de uno (There are two boys. There are many boys.)", "test": "-", "escribir": "-", "ordenar": "-"}
- ]
+  {"id": "plurales", "punto": "Plurales: child → children, person → people, woman → women, man → men, baby → babies; boy → boys, girl → girls", "test": "PLURAL_MC", "escribir": "PLURAL_ESC", "ordenar": "-"},
+  {"id": "hes", "punto": "He's / She's + adjetivo: He's tall and young. She's short and young.", "test": "HES_MC", "escribir": "HES_ESC", "ordenar": "HES_ORD"},
+  {"id": "hes-got", "punto": "He's got / She's got + ojos y pelo: She's got blue eyes and blonde hair.", "test": "GOT_MC", "escribir": "GOT_ESC", "ordenar": "GOT_ORD"},
+  {"id": "hes-wearing", "punto": "He's wearing / She's wearing + ropa con su color: She's wearing a red dress and yellow boots.", "test": "WEAR_MC", "escribir": "WEAR_ESC", "ordenar": "WEAR_ORD"},
+  {"id": "he-she", "punto": "He para un chico, she para una chica: el pronombre casa con el dibujo.", "test": "HESHE_MC", "escribir": "HESHE_ESC", "ordenar": "-"},
+  {"id": "there-is-are", "punto": "There is + uno (There is a boy. There is a cat in a hat.); There are + más de uno (There are two boys. There are many boys.)", "test": "THERE_MC", "escribir": "THERE_ESC", "ordenar": "THERE_ORD"}
+ ],
+ "cosas": "En There is / There are, además de personas: cat, dog, book y pencil (el padre, 1-dic: «también animales y cosas de clase»)."
 }

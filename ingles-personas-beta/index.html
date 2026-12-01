@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Describir personas en inglés</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../motor-beta/motor.css?v=33">
+<style>
+/* Lo propio de este juego: las personas dibujadas, pintar, las cartas, descartar, la varita y el parque */
+.pe-frase{display:flex;gap:10px;align-items:center;margin:8px 0}
+.pe-en{font-size:clamp(19px,4.6vw,24px);font-weight:600;color:#1D3BA8;background:#fff;border-radius:14px;padding:8px 12px;line-height:1.3}
+.pe-oculta{color:#6a6f8a;font-style:italic}
+.pe-oye,.pe-ver{border:0;background:#fff;border-radius:999px;min-width:46px;height:46px;font-size:22px;box-shadow:0 3px 0 #0002;flex:none;cursor:pointer;font-family:inherit}
+.pe-ver{font-size:15px;padding:0 12px;color:#1D3BA8;font-weight:600}
+.pe-blanco{background:#fff;border-radius:16px;padding:8px}
+.pe-fig{width:100%;height:auto;display:block}
+.pe-dib{width:min(220px,60vw);margin:6px auto}.pe-dib .pe-fig{max-height:240px}
+.pe-dos{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:6px 0 10px}
+.pe-dos figure{margin:0;background:#fff;border-radius:16px;padding:8px;text-align:center;color:#17224a;font-size:17px;min-width:0}
+.pe-dos .pe-fig{max-height:130px}
+/* Pintar */
+.pe-pinta{display:grid;grid-template-columns:minmax(0,240px) minmax(0,200px);gap:14px;justify-content:center;align-items:center}
+@media (max-width:520px){.pe-pinta{grid-template-columns:minmax(0,230px)}}
+.pe-lienzo{background:#fff;border-radius:16px;padding:8px;cursor:pointer}.pe-lienzo .pe-fig{max-height:250px}
+.pe-botes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pe-bote{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 0 #0003;padding:0;cursor:pointer}
+.pe-bote[aria-pressed="true"]{outline:4px solid var(--acc);outline-offset:2px;transform:scale(1.12)}
+/* Parejas */
+.pe-memo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.pe-carta{aspect-ratio:3/4;border-radius:14px;border:3px solid #fff;background:linear-gradient(135deg,#1D3BA8,#3d63e0);color:#fff;font:700 34px var(--ft,inherit);padding:4px;box-shadow:0 4px 0 #0003;display:grid;place-items:center;min-width:0;overflow:hidden;cursor:pointer}
+.pe-carta .pe-cara{display:none}.pe-carta.vuelta{background:#fff;color:#17224a}.pe-carta.vuelta .pe-dorso{display:none}.pe-carta.vuelta .pe-cara{display:grid;gap:2px;place-items:center;width:100%}
+.pe-carta .pe-fig{max-height:70px}.pe-carta b{font-size:14px}.pe-carta .pe-solo{font-size:clamp(16px,4.6vw,24px)}.pe-carta small{font-size:12px;color:#6a6f8a}.pe-carta.ok{border-color:var(--yes);background:#e6fbef}
+/* Descarta */
+.pe-gente{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.pe-per{background:#fff;border:3px solid #fff;border-radius:16px;padding:4px;box-shadow:0 4px 0 #0002;min-width:0;cursor:pointer;transition:opacity .25s,transform .25s}
+.pe-per svg{width:100%;height:auto;display:block}
+.pe-per.ok{border-color:var(--yes);background:#e6fbef}.pe-per.fuera{opacity:.22;filter:grayscale(1);transform:scale(.9)}
+/* Varita y parque (arrastrar) */
+.pe-diana{background:#fff;border-radius:16px;padding:8px;width:min(200px,62%);margin:6px auto;border:3px dashed #b9a3c0}.pe-diana .pe-fig{max-height:210px}
+.pe-diana.encima,.pe-parque.encima{border-color:var(--acc);border-style:solid}
+.pe-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.pe-fichas{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.pe-hechizo{background:#fff6d6!important;color:#17224a!important}
+.pe-fantasma{box-shadow:0 12px 24px #0005!important;opacity:.95}
+.pe-parque{min-height:150px;border-radius:16px;border:3px dashed #b9a3c0;background:linear-gradient(#bfe6ff 0 35%,#9be08a 35%);display:flex;flex-wrap:wrap;gap:6px;padding:10px;align-items:flex-end;align-content:flex-end;margin-top:8px}
+.pe-banco{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#ffffff22;border-radius:16px;padding:8px;margin-top:8px}
+.pe-cosa{width:62px;height:76px;border:0;border-radius:12px;background:#fff;padding:3px;box-shadow:0 3px 0 #0003;display:grid;place-items:end center;cursor:pointer}.pe-cosa .pe-fig{max-height:68px}
+.pe-parque .pe-cosa{background:#ffffffb0}.pe-vacio{color:#3a4a6a;font-size:15px;margin:auto}
+/* Ordenar y escribir */
+.pe-linea{min-height:58px;background:var(--sunk);border:2px dashed var(--line2);border-radius:14px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.pe-linea .vacia{color:var(--mut);font-size:16px}
+.pe-linea .chip.ok{background:var(--yes);color:#04220f}.pe-linea .chip.bad{background:var(--no);color:#fff}
+.pe-fic{position:relative}.pe-fic .n{position:absolute;top:-8px;right:-8px;background:#1D3BA8;color:#fff;border-radius:999px;font-size:12px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px}
+.pe-escribe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:clamp(19px,4.6vw,23px);font-weight:600;margin:10px 0;justify-content:center}
+.pe-escribe input{font-family:inherit;font-size:20px;font-weight:600;padding:8px 10px;border-radius:12px;border:3px solid var(--line2);background:#fff;color:#17224a;width:min(150px,40vw)}
+.pe-escribe input.ok{border-color:var(--yes)}.pe-escribe input.bad{border-color:var(--no)}
+.rules .pe-ic{width:34px;height:40px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+  <h1 onclick="home()">🧑 <span class="t-long">Describir personas</span><span class="t-short">Personas</span></h1>
+  <div class="hud"><span class="pill" id="xp">⭐ 0 XP</span><span class="pill" id="streak">🔥 0</span></div>
+</header>
+<main id="app"></main>
+
+<script>
+/* Describir personas en inglés (2º): cuatro fichas del libro (People, Describing people, He / She y There is / There are).
+   Sin examen del cole: para repasar y aprender jugando.
+   Elegido por el padre el 1-dic en el artefacto «Describir personas en inglés de 2º»:
+   - ronda 1: sí a las diez recomendaciones (ojos brown o blue; pelo blonde, black o brown; plurales raros con bloque doble;
+     «fat» y «ugly» solo con personajes de cuento; ruta de un día y prueba de 10 sin tiempo; arcade abierto desde el primer día),
+     «boots» entra, en There is / There are también animales y cosas de clase, y el arcade: Detective en la plaza y Duelo de cartas.
+   - ronda 2: «poca variedad, muchos muy similares»: ocho bloques, cada uno con un gesto distinto (pintar, voltear cartas,
+     descartar, varita, parque, líneas, fichas de letras y escribir), y las frases para ordenar sin punto final.
+   Los ejercicios propios van en JUEGO.pasos (tipo «personas»). El motor se carga al final. */
+
+/* ================== AYUDAS ================== */
+const escP=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const azar=a=>a[Math.floor(Math.random()*a.length)];
+const mezcla=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const TR='stroke="#1d2033" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+
+/* ================== DIBUJOS: personas de cómic con contorno, por partes (el suelo en y=0) ================== */
+const PIELES=['#f5c9a3','#e0a87a','#a8714a'];
+const PELOS={blonde:'#f0c64e',black:'#1d1d22',brown:'#7a4a26',grey:'#cfd0d8'};
+const OJOS={brown:'#6b3f22',blue:'#2f7be0'};
+/* Colores de la ropa con su nombre (sin naranja, para no meter «an» en 2º) */
+const ROPA_COL={red:'#e8413c',blue:'#2f6fe0',green:'#2fb25a',purple:'#8a55d6',pink:'#ff8fc4',yellow:'#ffd23a'};
+const BOTA_COL={black:'#2a2a33',brown:'#8a5a32',red:'#e8413c',yellow:'#ffd23a',blue:'#2f6fe0'};
+const ROPAS=Object.values(ROPA_COL);
+const ADULTO=k=>k==='man'||k==='woman'||k==='witch';
+const ELLA=k=>k==='woman'||k==='girl'||k==='witch';
+const estrellita=(x,y,s)=>`<path d="M${x} ${y-s}L${x+s*.3} ${y-s*.3}L${x+s} ${y}L${x+s*.3} ${y+s*.3}L${x} ${y+s}L${x-s*.3} ${y+s*.3}L${x-s} ${y}L${x-s*.3} ${y-s*.3}Z" fill="#ffd23a" stroke="#c99a10" stroke-width="1"/>`;
+function medidas(o){const ad=ADULTO(o.k);
+  if(o.k==='baby')return {ad:false,H:80,ancho:76};
+  const H=ad?(o.alto==='tall'?226:o.alto==='short'?156:196):(o.alto==='tall'?168:o.alto==='short'?116:140);
+  const r=ad?19:22,tw=(ad?44:38)*(o.w==='fat'?1.8:o.w==='thin'?.66:1),aw=o.strong?15:(o.weak||o.w==='thin')?6:10;
+  return {ad,H,r,tw,aw,ancho:tw+aw*2+(o.strong?54:(o.old&&o.k==='man')?40:o.clean||o.handsome?40:22)}}
+function bebe(o,x){const piel=o.piel||PIELES[0];
+  return `<g transform="translate(${x},0)"><ellipse cx="0" cy="-22" rx="24" ry="21" fill="#9fdcc0" ${TR}/><ellipse cx="0" cy="-8" rx="20" ry="8" fill="#fff" ${TR}/>
+   <circle cx="-21" cy="-6" r="7" fill="${piel}" ${TR}/><circle cx="21" cy="-6" r="7" fill="${piel}" ${TR}/>
+   <circle cx="0" cy="-58" r="21" fill="${piel}" ${TR}/><path d="M-3 -79q7 -9 11 0" fill="none" ${TR}/>
+   <circle cx="-7" cy="-58" r="2.6" fill="#1d2033"/><circle cx="7" cy="-58" r="2.6" fill="#1d2033"/>
+   <circle cx="-13" cy="-51" r="3.5" fill="#ff7a7a66"/><circle cx="13" cy="-51" r="3.5" fill="#ff7a7a66"/><path d="M-5 -49q5 4 10 0" fill="none" ${TR}/></g>`}
+function persona(o,x=0){if(o.k==='baby')return bebe(o,x);
+  const m=medidas(o),{H,r,tw,aw,ad}=m,ella=ELLA(o.k),bruja=o.k==='witch',sil=!!o.sil;
+  const F=c=>sil?'#2a2a33':c;
+  const piel=F(bruja?'#9cc46a':(o.piel||PIELES[0])),pelo=o.old?PELOS.grey:PELOS[o.hair||'brown'];
+  const top=F(bruja?'#3b2a55':(o.top||'#2f6fe0')),bot=F(o.bot||'#3a4a7a');
+  const hy=-H+r,sy=hy+r+5,legL=ad?H*.42:H*.36,hipY=-legL,lw=o.w==='fat'?17:o.w==='thin'?8:12,lx=Math.max(tw*.24,lw*.75),th=hipY-sy+6;
+  let s='';
+  if(!sil&&o.k==='woman'&&!o.old)s+=`<rect x="${-r-4}" y="${hy-4}" width="${2*r+8}" height="${2*r+18}" rx="${r}" fill="${pelo}" ${TR}/>`;
+  if(!sil&&o.k==='girl')s+=`<circle cx="${-r-6}" cy="${hy+2}" r="9" fill="${pelo}" ${TR}/><circle cx="${r+6}" cy="${hy+2}" r="9" fill="${pelo}" ${TR}/>`;
+  if(o.dirty)s+=`<ellipse cx="${lx+8}" cy="-1" rx="16" ry="4" fill="#7a5230" opacity=".8"/>`;
+  for(const d of[-1,1]){s+=`<rect x="${d*lx-lw/2}" y="${hipY-4}" width="${lw}" height="${legL}" rx="${lw/2.5}" fill="${ella?piel:bot}" ${TR}/>`;
+    if(o.boots)s+=`<rect x="${d*lx-lw/2-2}" y="${-legL*.42}" width="${lw+4}" height="${legL*.42}" rx="3" fill="${o.boots}" ${TR}/><ellipse cx="${d*lx+d*3}" cy="-3" rx="${lw/2+6}" ry="5.5" fill="${o.boots}" ${TR}/>`;
+    else s+=`<ellipse cx="${d*lx+d*3}" cy="-3" rx="${lw/2+5}" ry="5" fill="${F('#2a2a33')}" ${TR}/>`}
+  if(o.w==='fat')s+=`<ellipse cx="0" cy="${(sy+hipY)/2+2}" rx="${tw/2}" ry="${th/2+7}" fill="${top}" ${TR}/>`;
+  else s+=`<rect x="${-tw/2}" y="${sy}" width="${tw}" height="${th}" rx="10" fill="${top}" ${TR}/>`;
+  if(ella){const fy=hipY-6,fl=bruja?legL*.85:legL*.45,fw=tw/2+(bruja?16:9);s+=`<path d="M${-tw/2+2} ${fy}H${tw/2-2}L${fw} ${fy+fl}H${-fw}Z" fill="${top}" ${TR}/>`}
+  if(sil)s+=`<text x="0" y="${sy+th/2+12}" text-anchor="middle" font-size="${Math.round(tw*.95)}" font-weight="700" fill="#ffd23a" font-family="Fredoka,sans-serif">?</text>`;
+  if(o.dirty){s+=`<ellipse cx="${-tw*.18}" cy="${sy+14}" rx="7" ry="5" fill="#7a5230" opacity=".85"/><ellipse cx="${tw*.2}" cy="${sy+th*.6}" rx="6" ry="4" fill="#7a5230" opacity=".85"/><ellipse cx="${-lx}" cy="${hipY+legL*.5}" rx="5" ry="4" fill="#7a5230" opacity=".85"/>`}
+  const ay=sy+3,al=hipY-sy+4,manga=(o.k==='man'||o.k==='boy')&&!sil;
+  for(const d of[-1,1]){const ax=d*(tw/2+aw/2-3);
+    if(o.strong){const ex=ax+d*26,dd=`M${ax} ${ay+6}L${ex} ${ay+6}L${ex} ${ay-22}`;
+      s+=`<path d="${dd}" fill="none" stroke="#1d2033" stroke-width="${aw+5}" stroke-linecap="round" stroke-linejoin="round"/><path d="${dd}" fill="none" stroke="${piel}" stroke-width="${aw}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${ax+d*13}" cy="${ay+1}" r="8" fill="${piel}" ${TR}/><circle cx="${ex}" cy="${ay-25}" r="7" fill="${piel}" ${TR}/>`}
+    else{s+=`<rect x="${ax-aw/2}" y="${ay}" width="${aw}" height="${al}" rx="${aw/2}" fill="${manga?top:piel}" ${TR}/><circle cx="${ax}" cy="${ay+al+3}" r="${Math.max(4,aw/2+1)}" fill="${piel}" ${TR}/>`;
+      if(o.weak&&d===1)s+=`<g ${TR}><rect x="${ax-10}" y="${ay+al+1}" width="20" height="4" fill="#777"/><rect x="${ax-14}" y="${ay+al-4}" width="6" height="13" rx="1" fill="#444"/><rect x="${ax+8}" y="${ay+al-4}" width="6" height="13" rx="1" fill="#444"/></g>`}}
+  if(o.old&&o.k==='man'&&!o.strong){const cx=tw/2+aw/2+3;s+=`<path d="M${cx} ${ay+al}V-2M${cx} ${ay+al}q0 -9 -9 -9" fill="none" stroke="#7a4a26" stroke-width="4" stroke-linecap="round"/>`}
+  s+=`<rect x="-6" y="${hy+r-4}" width="12" height="10" fill="${piel}" ${TR}/><circle cx="0" cy="${hy}" r="${r}" fill="${piel}" ${TR}/>`;
+  if(!sil){
+    const gorro=`<path d="M${-r} ${hy-2}Q${-r} ${hy-r-4} 0 ${hy-r-4}Q${r} ${hy-r-4} ${r} ${hy-2}Q${r*.6} ${hy-r*.55} 0 ${hy-r*.55}Q${-r*.6} ${hy-r*.55} ${-r} ${hy-2}Z" fill="${pelo}" ${TR}/>`;
+    if(bruja)s+=`<path d="M${-r+3} ${hy-r+8}Q${-r-6} ${hy+8} ${-r-2} ${hy+r}M${r-3} ${hy-r+8}Q${r+6} ${hy+8} ${r+2} ${hy+r}" fill="none" stroke="#b9b9c4" stroke-width="4"/><path d="M${-r+2} ${hy-r+7}L${8} ${hy-r-42}L${r-2} ${hy-r+7}Z" fill="#2a2140" ${TR}/><path d="M${-r-15} ${hy-r+8}H${r+15}" stroke="#1d2033" stroke-width="6" stroke-linecap="round"/>`;
+    else if(o.old&&o.k==='man')s+=`<ellipse cx="${-r+2}" cy="${hy-4}" rx="5" ry="8" fill="${pelo}" ${TR}/><ellipse cx="${r-2}" cy="${hy-4}" rx="5" ry="8" fill="${pelo}" ${TR}/>`;
+    else if(o.old)s+=gorro+`<circle cx="0" cy="${hy-r-6}" r="9" fill="${pelo}" ${TR}/>`;
+    else s+=gorro;
+    if(o.handsome)s+=`<path d="M${-r*.6} ${hy-r+2}Q${-r*.2} ${hy-r-16} ${r*.8} ${hy-r+2}Z" fill="${pelo}" ${TR}/>`;
+    const ir=OJOS[o.eyes||'brown'],ex=r*.38;
+    s+=[-ex,ex].map(x=>`<circle cx="${x}" cy="${hy-1}" r="3.6" fill="#fff" ${TR.replace('2.5','1.5')}/><circle cx="${x}" cy="${hy-.6}" r="2.2" fill="${ir}"/>`).join('');
+    if(o.pretty)s+=[-ex,ex].map(x=>`<path d="M${x-3} ${hy-5}l-2 -3M${x} ${hy-5.5}v-3.5M${x+3} ${hy-5}l2 -3" ${TR.replace('2.5','1.4')}/>`).join('')+`<circle cx="${-r*.55}" cy="${hy+r*.32}" r="3.6" fill="#ff7a7a77"/><circle cx="${r*.55}" cy="${hy+r*.32}" r="3.6" fill="#ff7a7a77"/>`;
+    if(bruja)s+=`<path d="M0 ${hy-1}L${13} ${hy+9}L1 ${hy+8}Z" fill="${piel}" ${TR}/><circle cx="9" cy="${hy+5}" r="2" fill="#5a7a2a"/><path d="M-8 ${hy+r*.5}L-3 ${hy+r*.5+3}L2 ${hy+r*.5}L7 ${hy+r*.5+3}" fill="none" ${TR}/>`;
+    else if(o.weak)s+=`<path d="M-5 ${hy+r*.52}Q0 ${hy+r*.52-4} 5 ${hy+r*.52}" fill="none" ${TR}/><path d="M${r*.75} ${hy-r*.5}q3 5 0 7q-3 -2 0 -7Z" fill="#7fd3ff" ${TR.replace('2.5','1')}/>`;
+    else s+=`<path d="M-6 ${hy+r*.38}Q0 ${hy+r*.38+6} 6 ${hy+r*.38}" fill="none" ${TR}/>`;
+    if(o.old&&o.k==='man')s+=`<path d="M-8 ${hy+r*.28}Q0 ${hy+r*.28-5} 8 ${hy+r*.28}Q0 ${hy+r*.28+4} -8 ${hy+r*.28}Z" fill="${pelo}" ${TR}/>`;
+    if(o.dirty)s+=`<ellipse cx="${-r*.45}" cy="${hy+r*.35}" rx="5" ry="3.5" fill="#7a5230" opacity=".8"/>`;
+    if(o.clean)s+=estrellita(-tw/2-14,sy+4,7)+estrellita(tw/2+14,sy+th*.5,6)+estrellita(r+10,hy-r,5);
+    if(o.handsome)s+=estrellita(r+12,hy-r+4,6);}
+  return `<g transform="translate(${x},0)">${s}</g>`}
+/* Una o varias personas en el mismo dibujo; con marco fijo (w, h) se comparan las alturas entre dibujos */
+function figura(lista,label='',marco={}){let x=0,maxH=0;const partes=[];
+  lista.forEach((o,i)=>{const m=medidas(o),half=m.ancho/2;x+=i?half+4:half;partes.push(persona(o,x));x+=half;
+    maxH=Math.max(maxH,m.H+(o.k==='witch'?48:0)+(o.strong?12:0)+(o.handsome?14:0)+(o.old&&o.k==='woman'?14:0))});
+  const W=Math.max(x+8,marco.w||0),top=Math.max(maxH+12,marco.h||0),x0=-4-(W-(x+8))/2;
+  return `<svg class="pe-fig" viewBox="${x0} ${-top} ${W} ${top+8}" role="img" aria-label="${escP(label||'personas')}">${partes.join('')}</svg>`}
+const MARCO={w:130,h:265},ALTO={h:240};
+/* La cara de cerca, para los ojos y el pelo (como los iconos de la ficha) */
+function cara(o){const piel=o.piel||PIELES[0],pelo=PELOS[o.hair||'brown'],ella=o.s==='she',ir=OJOS[o.eyes||'brown'];
+  return `<svg class="pe-fig" viewBox="0 0 100 104" role="img" aria-label="${ella?'una chica':'un chico'}">
+   ${ella?`<rect x="14" y="26" width="72" height="68" rx="30" fill="${pelo}" ${TR}/>`:''}
+   <rect x="42" y="76" width="16" height="16" fill="${piel}" ${TR}/><path d="M20 104Q20 87 50 87Q80 87 80 104Z" fill="${o.top||'#2f6fe0'}" ${TR}/>
+   <circle cx="50" cy="50" r="31" fill="${piel}" ${TR}/>
+   <path d="M19 48Q17 15 50 15Q83 15 81 48Q74 29 50 29Q30 29 19 48Z" fill="${pelo}" ${TR}/>
+   ${[38,62].map(x=>`<circle cx="${x}" cy="52" r="7.5" fill="#fff" ${TR}/><circle cx="${x}" cy="53" r="4.8" fill="${ir}"/><circle cx="${x}" cy="53" r="2" fill="#111"/><circle cx="${x+1.7}" cy="51.2" r="1.2" fill="#fff"/>`).join('')}
+   <path d="M42 67Q50 73 58 67" fill="none" ${TR}/></svg>`}
+/* La cara para pintar: el pelo, los ojos y la ropa empiezan en blanco con raya */
+const PINTURA={brown:'#7a4a26',blue:'#2f7be0',black:'#1d1d22',blonde:'#f0c64e',red:'#e8413c',green:'#2fb25a',pink:'#ff8fc4',purple:'#8a55d6'};
+function caraPinta(st){const c=k=>st[k]?PINTURA[st[k]]:'#eef0f7',raya=k=>st[k]?'':' stroke-dasharray="5 4"',ella=st.s==='she',piel=st.piel||PIELES[0];
+  return `<svg class="pe-fig" viewBox="0 0 100 112" role="img" aria-label="dibujo para pintar">
+   ${ella?`<rect data-p="hair" x="14" y="26" width="72" height="68" rx="30" fill="${c('hair')}" ${TR}${raya('hair')}/>`:''}
+   <path data-p="top" d="M12 112Q12 86 50 86Q88 86 88 112Z" fill="${c('top')}" ${TR}${raya('top')}/>
+   <rect x="42" y="74" width="16" height="16" fill="${piel}" ${TR}/><circle cx="50" cy="50" r="31" fill="${piel}" ${TR}/>
+   <path data-p="hair" d="M19 48Q17 15 50 15Q83 15 81 48Q74 29 50 29Q30 29 19 48Z" fill="${c('hair')}" ${TR}${raya('hair')}/>
+   ${[38,62].map(x=>`<circle cx="${x}" cy="52" r="7.5" fill="#fff" ${TR}/><circle cx="${x}" cy="53" r="5" fill="${c('eyes')}" ${TR.replace('2.5','1.2')}${raya('eyes')}/><circle cx="${x}" cy="53" r="1.8" fill="#111"/><circle data-p="eyes" cx="${x}" cy="53" r="11" fill="transparent"/>`).join('')}
+   <path d="M42 67Q50 73 58 67" fill="none" ${TR}/></svg>`}
+/* Animales y cosas de clase para There is / There are (el padre: «también animales y cosas de clase»; ronda 2: cat, dog, book y pencil) */
+const COSA_SVG={
+ cat:`<svg class="pe-fig" viewBox="0 0 80 80" role="img" aria-label="a cat"><path d="M60 76Q76 70 70 48" fill="none" stroke="#1d2033" stroke-width="8" stroke-linecap="round"/><path d="M60 76Q76 70 70 48" fill="none" stroke="#ff9a3c" stroke-width="4" stroke-linecap="round"/><ellipse cx="40" cy="62" rx="20" ry="15" fill="#ff9a3c" ${TR}/><path d="M24 30L27 10L38 22Z" fill="#ff9a3c" ${TR}/><path d="M56 30L53 10L42 22Z" fill="#ff9a3c" ${TR}/><circle cx="40" cy="34" r="16" fill="#ff9a3c" ${TR}/><circle cx="34" cy="32" r="2.4" fill="#1d2033"/><circle cx="46" cy="32" r="2.4" fill="#1d2033"/><path d="M36 39Q40 42 44 39" fill="none" ${TR}/></svg>`,
+ dog:`<svg class="pe-fig" viewBox="0 0 80 80" role="img" aria-label="a dog"><path d="M64 56q12 -6 10 -18" fill="none" stroke="#1d2033" stroke-width="4" stroke-linecap="round"/><rect x="24" y="62" width="9" height="16" rx="3" fill="#c8915a" ${TR}/><rect x="52" y="62" width="9" height="16" rx="3" fill="#c8915a" ${TR}/><ellipse cx="44" cy="58" rx="24" ry="14" fill="#c8915a" ${TR}/><circle cx="28" cy="34" r="16" fill="#c8915a" ${TR}/><ellipse cx="14" cy="34" rx="6" ry="12" fill="#7a4a26" ${TR}/><ellipse cx="42" cy="34" rx="6" ry="12" fill="#7a4a26" ${TR}/><circle cx="23" cy="32" r="2.3" fill="#1d2033"/><circle cx="33" cy="32" r="2.3" fill="#1d2033"/><ellipse cx="28" cy="41" rx="4" ry="3" fill="#1d2033"/></svg>`,
+ book:`<svg class="pe-fig" viewBox="0 0 80 80" role="img" aria-label="a book"><path d="M14 62H66V72H18Q14 72 14 68Z" fill="#fff" ${TR}/><rect x="14" y="18" width="52" height="46" rx="4" fill="#2f6fe0" ${TR}/><rect x="20" y="18" width="6" height="46" fill="#1D3BA8"/><rect x="33" y="28" width="26" height="6" rx="2" fill="#fff"/></svg>`,
+ pencil:`<svg class="pe-fig" viewBox="0 0 80 80" role="img" aria-label="a pencil"><g transform="rotate(-35 40 40)"><rect x="14" y="33" width="44" height="14" fill="#ffd23a" ${TR}/><path d="M58 33L72 40L58 47Z" fill="#f5c9a3" ${TR}/><path d="M67 37.5L72 40L67 42.5Z" fill="#1d2033"/><rect x="6" y="33" width="9" height="14" rx="2" fill="#ff8fc4" ${TR}/></g></svg>`};
+
+/* ================== DATOS DEL TEMARIO ================== */
+const unoDe=k=>({k,hair:azar(['blonde','black','brown']),top:azar(ROPAS),piel:azar(PIELES),bot:azar(['#3a4a7a','#5a3a2a','#2f6fe0'])});
+const GENTE=[
+ {en:'child',pl:'children',es:'niño o niña',raro:1,uno:()=>[unoDe(azar(['boy','girl']))],muchos:()=>[unoDe('girl'),unoDe('boy'),unoDe('girl')]},
+ {en:'person',pl:'people',es:'persona',raro:1,uno:()=>[{k:'man',sil:1}],muchos:()=>[unoDe('woman'),unoDe('boy'),unoDe('man'),unoDe('girl')]},
+ {en:'woman',pl:'women',es:'mujer',raro:1,uno:()=>[unoDe('woman')],muchos:()=>[unoDe('woman'),unoDe('woman')]},
+ {en:'man',pl:'men',es:'hombre',raro:1,uno:()=>[unoDe('man')],muchos:()=>[unoDe('man'),unoDe('man')]},
+ {en:'baby',pl:'babies',es:'bebé',raro:1,uno:()=>[{k:'baby'}],muchos:()=>[{k:'baby'},{k:'baby',piel:PIELES[1]}]},
+ {en:'boy',pl:'boys',es:'niño',uno:()=>[unoDe('boy')],muchos:()=>[unoDe('boy'),unoDe('boy')]},
+ {en:'girl',pl:'girls',es:'niña',uno:()=>[unoDe('girl')],muchos:()=>[unoDe('girl'),unoDe('girl')]}];
+const RAROS=GENTE.filter(g=>g.raro);
+/* Los trece adjetivos, cada uno con su dibujo («fat» y «ugly», solo con personajes de cuento: el padre, 1-dic) */
+const ADJ=[
+ {en:'short',es:'bajo',o:{k:'boy',alto:'short',top:'#ff8a2a'}},{en:'tall',es:'alto',o:{k:'boy',alto:'tall',top:'#2f6fe0',hair:'brown'}},
+ {en:'fat',es:'gordo',o:{k:'man',w:'fat',top:'#ffd23a'}},{en:'thin',es:'delgado',o:{k:'man',w:'thin',top:'#2fb25a'}},
+ {en:'pretty',es:'guapa',o:{k:'woman',pretty:1,hair:'black',top:'#ff8fc4'}},{en:'ugly',es:'feo',o:{k:'witch'}},
+ {en:'handsome',es:'guapo',o:{k:'man',handsome:1,hair:'black',top:'#5a2a2a'}},
+ {en:'old',es:'mayor',o:{k:'man',old:1,top:'#7a8a6a'}},{en:'young',es:'joven',o:{k:'baby'}},
+ {en:'strong',es:'fuerte',o:{k:'man',strong:1,top:'#8a55d6'}},{en:'weak',es:'débil',o:{k:'boy',weak:1,top:'#e8413c'}},
+ {en:'dirty',es:'sucio',o:{k:'boy',dirty:1,top:'#9fd8b0'}},{en:'clean',es:'limpio',o:{k:'girl',clean:1,hair:'brown',top:'#ff8fc4'}}];
+const ADJ_=Object.fromEntries(ADJ.map(a=>[a.en,a]));
+const PARES=[['tall','short'],['fat','thin'],['old','young'],['strong','weak'],['dirty','clean'],['pretty','ugly']];
+const DIMS={alto:['tall','short'],edad:['old','young'],w:['fat','thin']};
+const PELO3=['blonde','black','brown'];
+const adulto=a=>({k:a.s==='he'?'man':'woman',alto:a.alto,old:a.edad==='old',w:a.w,hair:a.hair,eyes:a.eyes,top:a.top,piel:a.piel});
+const alguien=()=>({s:azar(['he','she']),alto:azar(DIMS.alto),edad:azar(DIMS.edad),w:azar(DIMS.w),hair:azar(PELO3),eyes:azar(['brown','blue']),top:azar(ROPAS),piel:azar(PIELES)});
+const Hs=s=>s==='he'?"He's":"She's";
+const NUMS={1:'a',2:'two',3:'three',4:'four',5:'five',7:'many'};
+const COSAS=[{en:'cat',pl:'cats',es:'gato'},{en:'dog',pl:'dogs',es:'perro'},{en:'book',pl:'books',es:'libro'},{en:'pencil',pl:'pencils',es:'lápiz'}];
+const TIPOS=[...['boy','girl','man','woman','baby'].map(k=>({k,en:k,pl:GENTE.find(g=>g.en===k).pl,gente:1})),...COSAS.map(c=>({k:c.en,en:c.en,pl:c.pl}))];
+const trozo=(t,n)=>n===1?`a ${t.en}`:`${NUMS[n]} ${t.pl}`;
+const grupo=(kind,n)=>Array.from({length:n},()=>GENTE.find(x=>x.en===kind).uno()[0]);
+
+/* Vocabulario para el verificador: [inglés, español, tipo, frase con hueco] */
+const FRASE_VOC={child:'There is a ___ in the park. (niño o niña)',person:'There is a ___ at the door. (persona)',woman:'The ___ is tall. (mujer)',
+  man:'The ___ is old. (hombre)',baby:'The ___ is young. (bebé)',boy:'The ___ is strong. (niño)',girl:'The ___ is clean. (niña)'};
+const VOCAB=[...GENTE.map(g=>[g.en,g.es,'persona',FRASE_VOC[g.en]]),...ADJ.map(a=>[a.en,a.es,'adjetivo',`${a.en==='pretty'?"She's":a.en==='handsome'?"He's":"He's"} ___. (${a.es})`])];
+/* Frase con hueco: las falsas son de otro tipo (una persona si falta un adjetivo, y al revés) y «and», que nunca encaja */
+function vocabSentQ(w){const otro=w[2]==='persona'?azar(ADJ.filter(a=>a.en!=='old'&&a.en!=='young').map(a=>a.en)):azar(GENTE.map(g=>g.en));
+  return {t:'gap',q:w[3],opts:[w[0],otro,'and'],a:w[0],ex:`${w[0]} = ${w[1]}`}}
+
+/* ================== LAS FRASES DE LA GRAMÁTICA (listas que nombra temario.json) ================== */
+const verbo=s=>s==='he'?'él':'ella';
+/* Plurales */
+function mcPlural(){const g=azar(RAROS),malas={child:['childs','childrens'],person:['persons','peoples'],woman:['womans','woman'],man:['mans','man'],baby:['babys','baby']}[g.en];
+  return {t:'mc',q:`one ${g.en}, two …`,opts:[g.pl,...malas],a:g.pl,ex:`${g.en} → ${g.pl}`}}
+const tipoPlural=g=>({t:'type',q:`<div class="pe-dos"><figure>${figura(g.uno(),g.en)}one <b>${escP(g.en)}</b></figure><span style="font-size:28px">➜</span><figure>${figura(g.muchos(),g.pl)}many …</figure></div>Escribe cómo se dice cuando son varios.`,acc:[g.pl],show:g.pl,ex:`${g.en} → ${g.pl}`});
+const tilesPlural=g=>({t:'tiles',q:`<div class="pe-dos"><figure>${figura(g.uno(),g.en)}one <b>${escP(g.en)}</b></figure><span style="font-size:28px">➜</span><figure>${figura(g.muchos(),g.pl)}many …</figure></div>¿Cómo se dice cuando son varios?`,a:g.pl,ex:`${g.en} → ${g.pl}`});
+/* He's / She's + adjetivo */
+function mcHes(){const a=alguien(),[d1,d2]=mezcla(['alto','edad','w']).slice(0,2),bien=`${Hs(a.s)} ${a[d1]} and ${a[d2]}.`,ES={tall:'alto',short:'bajo',old:'mayor',young:'joven',fat:'gordo',thin:'delgado'};
+  const fem=w=>a.s==='she'?{alto:'alta',bajo:'baja',gordo:'gorda',delgado:'delgada'}[w]||w:w;
+  return {t:'mc',q:`${a.s==='he'?'Él':'Ella'} es ${fem(ES[a[d1]])} y ${fem(ES[a[d2]])}. ¿Cómo se dice?`,opts:[bien,`${Hs(a.s==='he'?'she':'he')} ${a[d1]} and ${a[d2]}.`,`${Hs(a.s)} got ${a[d1]} and ${a[d2]}.`],a:bien}}
+/* He's got / She's got + ojos y pelo */
+function mcGot(){const a=alguien(),bien=`${Hs(a.s)} got ${a.eyes} eyes and ${a.hair} hair.`;
+  return {t:'mc',q:`¿Qué frase va? «___ ${a.eyes} eyes and ${a.hair} hair.» (habla de ${verbo(a.s)})`,opts:[`${Hs(a.s)} got`,Hs(a.s),`${Hs(a.s)} wearing`],a:`${Hs(a.s)} got`,ex:bien}}
+/* He's wearing / She's wearing + ropa (y las botas, que añade la ficha) */
+function ropaDe(a){const top=azar(Object.keys(ROPA_COL)),bota=azar(Object.keys(BOTA_COL).filter(c=>c!==top));return {top,bota,prenda:a.s==='she'?'dress':'T-shirt'}}
+const fraseRopa=(s,r)=>`${Hs(s)} wearing a ${r.top} ${r.prenda} and ${r.bota} boots.`;
+/* En el test, toda la ropa del juego de la ropa (12 prendas y 11 colores) y las botas; «a» solo con una cosa, y el naranja solo con plurales */
+const PRENDAS=[['T-shirt',0],['jumper',0],['jacket',0],['trousers',1],['shorts',1],['skirt',0],['dress',0],['socks',1],['shoes',1],['hat',0],['scarf',0],['gloves',1],['boots',1]];
+const COLORES=['red','blue','yellow','green','pink','orange','purple','brown','black','white','grey'];
+const prendaTxt=([p,pl],c)=>`${pl?'':'a '}${c} ${p}`;
+function mcWear(){const a=alguien(),[x,y]=mezcla(PRENDAS.filter(p=>a.s==='she'||!['skirt','dress'].includes(p[0]))).slice(0,2),c1=azar(COLORES.filter(c=>x[1]||c!=='orange')),c2=azar(COLORES.filter(c=>c!==c1&&(y[1]||c!=='orange')));
+  const resto=`${prendaTxt(x,c1)} and ${prendaTxt(y,c2)}.`;
+  return {t:'mc',q:`¿Qué frase va? «___ ${resto}» (habla de ${verbo(a.s)})`,opts:[`${Hs(a.s)} wearing`,Hs(a.s),`${Hs(a.s)} got`],a:`${Hs(a.s)} wearing`,ex:`${Hs(a.s)} wearing ${resto}`}}
+/* He o She */
+function mcHeShe(){const k=azar(['man','woman','boy','girl']),s=ELLA(k)?'she':'he',es={man:'un hombre',woman:'una mujer',boy:'un niño',girl:'una niña'}[k];
+  return {t:'mc',q:`Hablas de ${es}. ¿Cómo empieza la frase? «___ got brown hair.»`,opts:[Hs(s),Hs(s==='he'?'she':'he')],a:Hs(s)}}
+/* There is / There are */
+function mcThere(){const n=azar([1,1,2,3,4,5,7]),t=azar(TIPOS),bien=n===1?'There is':'There are';
+  return {t:'mc',q:`«___ ${trozo(t,n)}.»`,opts:['There is','There are'],a:bien,ex:`${bien} ${trozo(t,n)}: ${n===1?'is con uno':'are con más de uno'}.`}}
+function binsThere(){const tipos=mezcla([...['boy','girl','man','woman','baby','child','person'].map(k=>{const g=GENTE.find(x=>x.en===k);return {en:k,pl:g.pl}}),...COSAS]).slice(0,6);
+  return {t:'bins',q:'¿Is o are? Lleva cada tarjeta a su caja: si es uno, «There is»; si son más, «There are».',bins:['There is','There are'],
+    items:tipos.map((t,j)=>{const n=j<3?1:azar([2,3,4,5,7]);return {t:n===1?`a ${t.en}`:`${NUMS[n]} ${t.pl}`,b:n===1?0:1}})}}
+
+/* ================== PASOS PROPIOS (los datos de cada ejercicio, con la respuesta dentro, para el verificador) ================== */
+function pasoPinta(i){const t={s:azar(['he','she']),eyes:azar(['brown','blue']),hair:azar(PELO3),top:azar(['red','green','pink','purple','blue']),prenda:azar(['T-shirt','jumper'])};
+  const partes=i===0?['eyes','hair']:['eyes','hair','top'];
+  return {t:'personas',modo:'pinta',p:t,partes,oculta:i===2,frase:`${Hs(t.s)} got ${t.eyes} eyes and ${t.hair} hair.`+(i?` ${Hs(t.s)} wearing a ${t.top} ${t.prenda}.`:''),piel:azar(PIELES)}}
+function pasoParejas(i){let cartas;
+  if(i===0){const gs=mezcla(RAROS).slice(0,4);cartas=gs.flatMap((g,j)=>[{par:j,w:g.en,dice:`${g.en} → ${g.pl}`,html:`${figura(g.uno(),g.en,ALTO)}<b>one ${escP(g.en)}</b>`},{par:j,w:g.pl,dice:`${g.en} → ${g.pl}`,html:`<span class="pe-solo">${escP(g.pl)}</span><small>many</small>`}])}
+  else{const ps=mezcla(PARES).slice(0,4);cartas=ps.flatMap((p,j)=>p.map(w=>({par:j,w,dice:`${p[0]} ↔ ${p[1]}`,html:`${figura([ADJ_[w].o],w,ALTO)}<b>${escP(w)}</b>`})))}
+  return {t:'personas',modo:'parejas',plural:i===0,cartas:mezcla(cartas)}}
+function pasoDescarta(caras){const dims=caras?['s','eyes','hair']:['s','alto','edad','w'],clave=a=>dims.map(d=>a[d]).join('|'),vistos=new Set(),gente=[];let n=0;
+  while(gente.length<8&&n++<600){const a=alguien(),k=clave(a);if(!vistos.has(k)){vistos.add(k);gente.push(a)}}
+  return {t:'personas',modo:'descarta',caras,gente,obj:Math.floor(Math.random()*gente.length),attrs:mezcla(dims.filter(d=>d!=='s'))}}
+const HECHIZOS={alto:['tall','short'],w:['fat','thin'],edad:['old','young'],fuerza:['strong','weak'],limpio:['dirty','clean']};
+const DIM_DE=Object.fromEntries(Object.entries(HECHIZOS).flatMap(([d,ws])=>ws.map(w=>[w,d])));
+function pasoVarita(i){const s=azar(['he','she']),base={k:s==='he'?'man':'woman',hair:azar(PELO3),top:azar(ROPAS),piel:azar(PIELES)};
+  const [d1,d2,d3]=mezcla(Object.keys(HECHIZOS)).slice(0,3),obj={[d1]:azar(HECHIZOS[d1]),[d2]:azar(HECHIZOS[d2])};
+  return {t:'personas',modo:'varita',s,base,obj,frase:`${Hs(s)} ${obj[d1]} and ${obj[d2]}.`,spells:mezcla([...HECHIZOS[d1],...HECHIZOS[d2],...HECHIZOS[d3]]),oculta:i===2}}
+function pasoParque(i){const ts=mezcla(TIPOS),A=ts[0],B=ts[1],nA=i===0?1:azar([2,3,4]),obj={[A.k]:nA};if(i===2)obj[B.k]=1;
+  const frase=i===0?`There is ${trozo(A,1)}.`:i===1?`There are ${trozo(A,nA)}.`:`There are ${trozo(A,nA)} and ${trozo(B,1)}.`;
+  const banco=mezcla([...Array(i===0?2:nA+1).fill(A),...Array(2).fill(B),...Array(2).fill(ts[2])]).map(t=>({k:t.k,en:t.en,html:t.gente?figura([unoDe(t.k)],t.en,{h:200}):COSA_SVG[t.k]}));
+  return {t:'personas',modo:'parque',obj,frase,banco}}
+/* Ordenar sin la ficha del punto (el padre, ronda 2), con una de trampa */
+function pasoOrdena(tipo){const a=alguien();let frase,dib,trampas;
+  /* Con una sola persona no se ve si es alta o baja: se pregunta lo que se ve sola (gorda o delgada, mayor o joven) */
+  if(tipo==='hes'){a.alto='';frase=`${Hs(a.s)} ${a.w} and ${a.edad}.`;dib=figura([adulto(a)],'',MARCO);trampas=['got']}
+  else if(tipo==='got'){frase=`${Hs(a.s)} got ${a.eyes} eyes and ${a.hair} hair.`;dib=cara(a);trampas=['wearing']}
+  else if(tipo==='wear'){const r=ropaDe(a);frase=fraseRopa(a.s,r);dib=figura([{...adulto(a),w:'',alto:'',old:false,top:ROPA_COL[r.top],boots:BOTA_COL[r.bota]}],'',MARCO);trampas=['got']}
+  else{const n=azar([2,3,4]),k=azar(['boy','girl','man','woman','baby']),g=GENTE.find(x=>x.en===k);frase=`There are ${NUMS[n]} ${g.pl}.`;dib=figura(grupo(k,n),'');trampas=['is']}
+  return {t:'personas',modo:'ordenar',frase,dib,trampas}}
+/* Escribir sin opciones: los huecos (en «He's ___ and ___» vale cualquier orden) */
+function pasoEscribe(tipo){const a=alguien();
+  if(tipo==='hes'){a.alto='';return {t:'personas',modo:'escribe',dib:figura([adulto(a)],'',MARCO),trozos:[Hs(a.s),{a:a.w},'and',{a:a.edad},'.'],libre:true}}
+  if(tipo==='got')return {t:'personas',modo:'escribe',dib:cara(a),trozos:[`${Hs(a.s)} got`,{a:a.eyes},'eyes and',{a:a.hair},'hair.']};
+  if(tipo==='wear'){const r=ropaDe(a);return {t:'personas',modo:'escribe',dib:figura([{...adulto(a),w:'',alto:'',old:false,top:ROPA_COL[r.top],boots:BOTA_COL[r.bota]}],'',MARCO),trozos:[`${Hs(a.s)} wearing a`,{a:r.top},r.prenda,'and',{a:r.bota},'boots.']}}
+  if(tipo==='heshe'){const k=azar(['man','woman','boy','girl']),o=unoDe(k);return {t:'personas',modo:'escribe',dib:figura([o],'',MARCO),trozos:[{a:ELLA(k)?'She':'He',acc:ELLA(k)?['she']:['he']},`'s got ${o.hair} hair.`]}}
+  const n=azar([1,2,3,4]),t=azar(TIPOS);return {t:'personas',modo:'escribe',dib:t.gente?figura(grupo(t.k,n),''):`<div style="display:flex;gap:4px">${COSA_SVG[t.k].repeat(n)}</div>`,trozos:['There',{a:n===1?'is':'are'},`${trozo(t,n)}.`]}}
+
+const PLURAL_MC=Array.from({length:6},mcPlural),PLURAL_ESC=RAROS.map(tipoPlural);
+const HES_MC=Array.from({length:6},mcHes),HES_ESC=Array.from({length:4},()=>pasoEscribe('hes')),HES_ORD=Array.from({length:4},()=>pasoOrdena('hes'));
+const GOT_MC=Array.from({length:6},mcGot),GOT_ESC=Array.from({length:4},()=>pasoEscribe('got')),GOT_ORD=Array.from({length:4},()=>pasoOrdena('got'));
+const WEAR_MC=Array.from({length:6},mcWear),WEAR_ESC=Array.from({length:4},()=>pasoEscribe('wear')),WEAR_ORD=Array.from({length:4},()=>pasoOrdena('wear'));
+const HESHE_MC=Array.from({length:6},mcHeShe),HESHE_ESC=Array.from({length:4},()=>pasoEscribe('heshe'));
+const THERE_MC=Array.from({length:6},mcThere),THERE_ESC=Array.from({length:4},()=>pasoEscribe('there')),THERE_ORD=Array.from({length:4},()=>pasoOrdena('there'));
+
+/* ================== LOS EJERCICIOS PROPIOS ================== */
+const soloOir=()=>typeof ROUTE!=='undefined'&&!!ROUTE&&ROUTE.v>1;
+const oyeP=t=>`<button type="button" class="pe-oye" data-oye="${escP(t)}" aria-label="Escuchar">🔊</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-oye]');if(b&&b.dataset.oye)hablar(b.dataset.oye,false,'en-GB')});
+/* La frase en inglés: se ve y se oye; oculta (o en la segunda vuelta de la ruta), solo se oye, con «Ver» por si no hay sonido */
+function fraseHTML(t,oculta){return oculta||soloOir()
+  ?`<div class="pe-frase">${oyeP(t)}<span class="pe-en pe-oculta">Escucha la frase 👂</span><button type="button" class="pe-ver">👀 Ver</button></div>`
+  :`<div class="pe-frase">${oyeP(t)}<span class="pe-en">${escP(t).replace(/T-shirt/g,'T&#8209;shirt')}</span></div>`}
+function fraseWire(st,t){const v=st.querySelector('.pe-ver');if(v)v.onclick=()=>{const s=st.querySelector('.pe-oculta');s.textContent=t;s.classList.remove('pe-oculta');v.remove()};
+  setTimeout(()=>{if(st.isConnected)hablar(t,false,'en-GB')},350)}
+const normP=t=>String(t).toLowerCase().replace(/[’]/g,"'").replace(/[.!?]/g,'').replace(/\s+/g,' ').trim();
+/* Arrastrar con el dedo o el ratón hasta una zona; si solo se toca, onTap (en tablet, tocar sirve siempre) */
+function arrastraP(el,{zona,onDrop,onTap}){el.style.touchAction='none';
+  el.addEventListener('pointerdown',e=>{if(el.disabled)return;const x0=e.clientX,y0=e.clientY;let fan=null;try{el.setPointerCapture(e.pointerId)}catch(_){}
+    const bajo=ev=>{const t=document.elementFromPoint(ev.clientX,ev.clientY);return t&&t.closest(zona)};
+    const limpia=()=>document.querySelectorAll('.encima').forEach(x=>x.classList.remove('encima'));
+    const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;
+      if(!fan&&Math.hypot(dx,dy)>8){const r=el.getBoundingClientRect();fan=el.cloneNode(true);fan.classList.add('pe-fantasma');
+        Object.assign(fan.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',pointerEvents:'none',zIndex:50,margin:0});document.body.appendChild(fan);el.style.opacity='.35'}
+      if(fan){fan.style.transform=`translate(${dx}px,${dy}px) scale(1.06)`;const z=bajo(ev);limpia();if(z)z.classList.add('encima')}};
+    const up=ev=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);limpia();
+      if(fan){fan.remove();el.style.opacity='';const z=ev.type==='pointerup'?bajo(ev):null;if(z)onDrop(z)}else if(ev.type==='pointerup'&&onTap)onTap()};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)})}
+function aspecto(base,st){const o={...base};if(st.alto)o.alto=st.alto;if(st.w)o.w=st.w;if(st.edad==='old')o.old=1;if(st.fuerza)o[st.fuerza]=1;if(st.limpio)o[st.limpio]=1;return o}
+const fbP=t=>{const f=$('#fb');if(f)f.innerHTML=t};
+
+const PASOS={personas(st,s,done){
+  /* 🎨 Pinta lo que oyes: un bote y luego los ojos, el pelo o la ropa */
+  if(s.modo==='pinta'){const t=s.p,NOM={eyes:'los ojos',hair:'el pelo',top:'la ropa'},pint={s:t.s,piel:s.piel};let bote=null,hecho=false;
+    st.innerHTML=`<div class="q">Pinta la cara como dice la frase: toca un bote y luego la parte del dibujo.</div>${fraseHTML(s.frase,s.oculta)}
+      <div class="pe-pinta"><div class="pe-lienzo" id="plz"></div><div class="pe-botes">${Object.entries(PINTURA).map(([k,v])=>`<button type="button" class="pe-bote" data-col="${k}" style="background:${v}" aria-label="${k}" aria-pressed="false"></button>`).join('')}</div></div>
+      <button class="btn" id="pchk">¡Listo! ✔</button>`;
+    fraseWire(st,s.frase);
+    const C=$('#plz'),dibu=()=>{C.innerHTML=caraPinta(pint)};dibu();
+    st.querySelectorAll('.pe-bote').forEach(b=>b.onclick=()=>{bote=b.dataset.col;st.querySelectorAll('.pe-bote').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));son('tap')});
+    C.onclick=e=>{if(hecho)return;const p=e.target.closest('[data-p]');if(!p)return;if(!bote){fbP('Primero elige un bote de pintura.');return}pint[p.dataset.p]=bote;fbP('');dibu();son('tap')};
+    $('#pchk').onclick=()=>{if(hecho)return;const falta=s.partes.filter(k=>!pint[k]);if(falta.length){fbP('Te falta pintar '+falta.map(k=>NOM[k]).join(' y ')+'.');return}
+      hecho=true;$('#pchk').remove();const mal=s.partes.filter(k=>pint[k]!==t[k]),ok=!mal.length;ok?win(15):lose();
+      if(!ok){s.partes.forEach(k=>pint[k]=t[k]);setTimeout(()=>{if(st.isConnected)dibu()},500)}hablar(s.frase,false,'en-GB');
+      done(ok?1:0,1,ok?'✅ ¡Igualito! '+escP(s.frase):`❌ Mira: ${mal.map(k=>`${NOM[k]}, <b>${escP(t[k])}</b>`).join('; ')}. ${escP(s.frase)}`)};
+    return}
+
+  /* 🃏 Parejas: ocho cartas boca abajo; cada una se oye al voltearla. Bien si se acaba con tres fallos o menos */
+  if(s.modo==='parejas'){let abiertas=[],hechas=0,fallos=0,bloq=false;const N=s.cartas.length/2;
+    st.innerHTML=`<div class="q">${s.plural?'Cada persona con su plural: una carta tiene uno; la otra, la palabra de muchos.':'Cada palabra con su contraria: tall con short, old con young…'} Toca dos cartas.</div>
+      <div class="pe-memo">${s.cartas.map((c,j)=>`<button type="button" class="pe-carta" data-j="${j}" aria-label="carta ${j+1}"><span class="pe-dorso">?</span><span class="pe-cara">${c.html}</span></button>`).join('')}</div>`;
+    st.querySelectorAll('.pe-carta').forEach(b=>b.onclick=()=>{if(bloq||hechas===N||b.classList.contains('vuelta'))return;const c=s.cartas[+b.dataset.j];b.classList.add('vuelta');hablar(c.w,false,'en-GB');abiertas.push(b);son('tap');
+      if(abiertas.length<2)return;const [x,y]=abiertas.map(q=>s.cartas[+q.dataset.j]);
+      if(x.par===y.par){abiertas.forEach(q=>q.classList.add('ok'));abiertas=[];hechas++;sfxOk();fbP('✅ '+escP(x.dice));
+        if(hechas===N){const ok=fallos<=3;ok?win(15):lose();done(ok?1:0,1,ok?`✅ ¡Todas! Con ${fallos} fallo${fallos===1?'':'s'}.`:`👍 Todas, con ${fallos} fallos. Con tres o menos cuenta como bien.`)}}
+      else{fallos++;bloq=true;const par=abiertas;abiertas=[];setTimeout(()=>{par.forEach(q=>q.classList.remove('vuelta'));bloq=false},1000)}});
+    return}
+
+  /* 🕵️ Descarta: las pistas llegan de una en una y se echa a quien no es así, hasta que queda uno */
+  if(s.modo==='descarta'){const t=s.gente[s.obj],at=s.attrs;let k=0,errores=0,acabado=false;const fuera=new Set();
+    const pista=d=>s.caras?(d==='eyes'?`${Hs(t.s)} got ${t.eyes} eyes.`:`${Hs(t.s)} got ${t.hair} hair.`):`${Hs(t.s)} ${t[d]}.`;
+    const vale=(a,kk)=>a.s===t.s&&at.slice(0,kk+1).every(d=>a[d]===t[d]);
+    st.innerHTML=`<div class="q">Toca a los que <b>no</b> son así para echarlos. Luego llega otra pista. Al final queda uno.</div>
+      <div class="pe-frase"><button type="button" class="pe-oye" id="dOye" aria-label="Escuchar">🔊</button><span class="pe-en" id="dPista"></span></div>
+      <div class="pe-gente" id="dGen" data-k="0">${s.gente.map((p,j)=>`<button type="button" class="pe-per" data-j="${j}">${s.caras?cara(p):figura([adulto(p)],'',MARCO)}</button>`).join('')}</div>`;
+    const P=$('#dPista'),O=$('#dOye'),D=$('#dGen');
+    const fin=()=>{acabado=true;st.querySelectorAll('.pe-per').forEach(b=>{b.disabled=true;if(+b.dataset.j===s.obj)b.classList.add('ok')});
+      const d=s.caras?`${Hs(t.s)} got ${t.eyes} eyes and ${t.hair} hair.`:`${Hs(t.s)} ${t[at[0]]}, ${t[at[1]]} and ${t[at[2]]}.`;P.textContent=d;O.dataset.oye=d;hablar(d,false,'en-GB');
+      const ok=!errores;ok?win(15):lose();done(ok?1:0,1,ok?'✅ ¡Encontrado sin fallos!':`👍 Encontrado, con ${errores} fallo${errores>1?'s':''} (echaste a quien sí era así).`)};
+    const dar=()=>{while(k<at.length&&s.gente.every((p,j)=>fuera.has(j)||vale(p,k)))k++;D.dataset.k=k;
+      if(k>=at.length||s.gente.filter((p,j)=>!fuera.has(j)).length===1){fin();return}const f=pista(at[k]);P.textContent=f;O.dataset.oye=f;hablar(f,false,'en-GB')};
+    st.querySelectorAll('.pe-per').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;if(acabado||fuera.has(j))return;
+      if(vale(s.gente[j],k)){errores++;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);lose();fbP('Ese sí es así: no lo eches.');return}
+      fuera.add(j);b.classList.add('fuera');son('tap');fbP('¡Fuera!');
+      if(s.gente.every((q,jj)=>fuera.has(jj)||vale(q,k))){k++;D.dataset.k='espera';setTimeout(()=>{if(st.isConnected)dar()},600)}});
+    dar();return}
+
+  /* 🪄 La varita mágica: se arrastran las palabras hasta la persona y cambia */
+  if(s.modo==='varita'){let pz={},hecho=false;
+    st.innerHTML=`<div class="q">Arrastra las palabras mágicas hasta la persona para que sea así (o tócalas).</div>${fraseHTML(s.frase,s.oculta)}
+      <div class="pe-diana" id="vDi"></div><div class="pe-chips" id="vCh"></div>
+      <div class="pe-fichas">${s.spells.map(w=>`<button type="button" class="chip pe-hechizo" data-w="${w}">✨ ${w}</button>`).join('')}</div>
+      <button type="button" class="btn sec" id="vZ">↺ Como al principio</button> <button class="btn" id="pchk">¡Listo! ✔</button>`;
+    fraseWire(st,s.frase);
+    const D=$('#vDi'),dibu=()=>{D.innerHTML=figura([aspecto(s.base,pz)],'',MARCO);$('#vCh').innerHTML=Object.values(pz).map(w=>`<span class="chip">${escP(w)}</span>`).join('')||'<span class="hint" style="margin:0">Sin magia todavía</span>'};dibu();
+    const lanza=w=>{if(hecho)return;pz[DIM_DE[w]]=w;dibu();D.classList.remove('pop');void D.offsetWidth;D.classList.add('pop');sparkle(D);hablar(w,false,'en-GB')};
+    st.querySelectorAll('.pe-hechizo').forEach(b=>arrastraP(b,{zona:'.pe-diana',onDrop:()=>lanza(b.dataset.w),onTap:()=>lanza(b.dataset.w)}));
+    $('#vZ').onclick=()=>{if(hecho)return;pz={};dibu()};
+    $('#pchk').onclick=()=>{if(hecho)return;if(!Object.keys(pz).length){fbP('Lanza primero alguna palabra mágica.');return}hecho=true;$('#pchk').remove();$('#vZ').remove();
+      const ks=Object.keys(s.obj),ok=Object.keys(pz).length===ks.length&&ks.every(d=>pz[d]===s.obj[d]);ok?win(15):lose();
+      if(!ok){pz={...s.obj};setTimeout(()=>{if(st.isConnected)dibu()},500)}hablar(s.frase,false,'en-GB');
+      done(ok?1:0,1,ok?'✅ ¡Magia perfecta! '+escP(s.frase):`❌ Tenía que quedar así: <b>${escP(s.frase)}</b>`)};
+    return}
+
+  /* 🏞️ Llena el parque: se arrastra desde abajo lo que dice la frase, ni más ni menos */
+  if(s.modo==='parque'){const en=s.banco.map(()=>false);let hecho=false;
+    st.innerHTML=`<div class="q">Lleva al parque lo que dice la frase: arrástralo desde abajo (o tócalo). Para sacarlo, tócalo en el parque.</div>${fraseHTML(s.frase,false)}
+      <div class="pe-parque" id="pPar"></div><div class="pe-banco" id="pBan"></div><button class="btn" id="pchk">¡Listo! ✔</button>`;
+    fraseWire(st,s.frase);
+    const item=j=>`<button type="button" class="pe-cosa" data-j="${j}" aria-label="${escP(s.banco[j].en)}">${s.banco[j].html}</button>`;
+    const mete=j=>{if(hecho)return;en[j]=true;son('tap');pinta();hablar(s.banco[j].en,false,'en-GB')};
+    const pinta=()=>{const idx=s.banco.map((_,j)=>j);$('#pPar').innerHTML=idx.filter(j=>en[j]).map(item).join('')||'<span class="pe-vacio">El parque está vacío</span>';
+      $('#pBan').innerHTML=idx.filter(j=>!en[j]).map(item).join('');
+      st.querySelectorAll('#pPar .pe-cosa').forEach(x=>x.onclick=()=>{if(hecho)return;en[+x.dataset.j]=false;pinta()});
+      st.querySelectorAll('#pBan .pe-cosa').forEach(x=>arrastraP(x,{zona:'.pe-parque',onDrop:()=>mete(+x.dataset.j),onTap:()=>mete(+x.dataset.j)}))};pinta();
+    $('#pchk').onclick=()=>{if(hecho)return;const cuenta={};s.banco.forEach((b,j)=>{if(en[j])cuenta[b.k]=(cuenta[b.k]||0)+1});
+      if(!Object.keys(cuenta).length){fbP('El parque está vacío: lleva algo.');return}hecho=true;$('#pchk').remove();
+      const ok=Object.keys({...cuenta,...s.obj}).every(k=>(cuenta[k]||0)===(s.obj[k]||0));ok?win(15):lose();hablar(s.frase,false,'en-GB');
+      const hay=Object.entries(cuenta).map(([k,n])=>trozo(TIPOS.find(x=>x.k===k),n)).join(' and ');
+      done(ok?1:0,1,ok?'✅ ¡Perfecto! '+escP(s.frase):`❌ En tu parque hay ${escP(hay)}. La frase dice: <b>${escP(s.frase)}</b>`)};
+    return}
+
+  /* 🧩 Ordenar: una ficha por palabra (si sale dos veces, ×2), sin la ficha del punto y con una de trampa */
+  if(s.modo==='ordenar'){const pal=s.frase.replace(/[.?]$/,'').split(' '),cuenta={};pal.forEach(w=>cuenta[w]=(cuenta[w]||0)+1);
+    s.trampas.forEach(w=>{if(!cuenta[w])cuenta[w]=1});const fichas=mezcla(Object.keys(cuenta));let puestas=[],hecho=false;
+    st.innerHTML=`<div class="q">Ordena la frase que dice cómo es.</div><div class="pe-dib pe-blanco">${s.dib}</div>
+      <div class="pe-linea" id="rlin"></div><div class="pe-fichas" id="rfic"></div><button class="btn" id="pchk">Comprobar ✔</button>`;
+    const quedan=w=>cuenta[w]-puestas.filter(x=>x===w).length;
+    const pinta=()=>{$('#rlin').innerHTML=puestas.length?puestas.map((w,i)=>`<button type="button" class="chip pe-fic puesta" data-i="${i}">${escP(w)}</button>`).join(''):'<span class="vacia">Toca las fichas en orden…</span>';
+      $('#rfic').innerHTML=fichas.filter(w=>quedan(w)>0).map(w=>`<button type="button" class="chip pe-fic" data-w="${escP(w)}">${escP(w)}${quedan(w)>1?`<span class="n">×${quedan(w)}</span>`:''}</button>`).join('');
+      st.querySelectorAll('#rfic .pe-fic').forEach(b=>b.onclick=()=>{if(hecho)return;puestas.push(b.dataset.w);son('tap');pinta()});
+      st.querySelectorAll('#rlin .puesta').forEach(b=>b.onclick=()=>{if(hecho)return;puestas.splice(+b.dataset.i,1);pinta()})};pinta();
+    $('#pchk').onclick=()=>{if(hecho||!puestas.length)return;hecho=true;$('#pchk').remove();const ok=puestas.join(' ')===pal.join(' ');
+      st.querySelectorAll('#rlin .chip').forEach(b=>b.classList.add(ok?'ok':'bad'));st.querySelectorAll('#rfic .pe-fic').forEach(b=>b.disabled=true);
+      ok?win(15):lose();hablar(s.frase,false,'en-GB');done(ok?1:0,1,ok?'✅ ¡Muy bien! La frase está perfecta.':`❌ Es así: <b>${escP(s.frase)}</b>`)};
+    return}
+
+  /* ✍️ Escríbelo tú: las palabras que faltan, sin opciones */
+  if(s.modo==='escribe'){const huecos=s.trozos.filter(x=>typeof x==='object');
+    st.innerHTML=`<div class="q">Escribe las palabras que faltan.</div><div class="pe-dib pe-blanco">${s.dib}</div>
+      <div class="pe-escribe">${s.trozos.map((x,i)=>typeof x==='object'?`<input data-h="${huecos.indexOf(x)}" ${NOAUTO} placeholder="…" aria-label="Palabra que falta">`:`<span>${escP(x)}</span>`).join('')}</div>
+      <button class="btn" id="pchk">Comprobar ✔</button>`;
+    const I=[...st.querySelectorAll('.pe-escribe input')];I[0].focus({preventScroll:true});
+    const frase=s.trozos.map(x=>typeof x==='object'?x.a:x).join(' ').replace(/ ([.'])/g,'$1').replace(/ 's/g,"'s");
+    const go=()=>{if(I.every(x=>!x.value.trim()))return;const v=I.map(x=>normP(x.value)),buenas=huecos.map(h=>(h.acc||[h.a]).map(normP));
+      const okj=s.libre?v.map((w,j)=>buenas.some(b=>b.includes(w))&&v.indexOf(w)===j):v.map((w,j)=>buenas[j].includes(w));
+      const ok=okj.every(Boolean);I.forEach((x,j)=>{x.classList.add(okj[j]?'ok':'bad');x.disabled=true});$('#pchk').remove();ok?win(20):lose();hablar(frase,false,'en-GB');
+      done(ok?1:0,1,ok?'✅ ¡Frase perfecta!':`❌ Es: <b>${escP(frase)}</b>`)};
+    $('#pchk').onclick=go;I.forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}}));
+    return}
+}};
+
+/* ================== BLOQUES CON NOTA Y ESTRELLAS ================== */
+/* Ocho bloques, cada uno con un gesto distinto (el padre, ronda 2). Lo más parecido a lo que piden en clase vale doble. */
+const BLOCKS=[{k:'parejas',n:'Parejas',w:1},{k:'pinta',n:'Pinta lo que oyes',w:1},{k:'descarta',n:'Descarta',w:1},{k:'varita',n:'La varita mágica',w:1},
+ {k:'contrarios',n:'Los contrarios',w:1},{k:'parque',n:'Llena el parque',w:1},{k:'plurales',n:'Uno o muchos',w:2},{k:'escribe',n:'Descríbelo tú',w:2}];
+const MIC=[['parejas','🃏'],['pinta','🎨'],['descarta','🕵️'],['varita','🪄'],['contrarios','↔️'],['parque','🏞️'],['plurales','🔤'],['escribe','✍️'],['exam','👑'],['arcade','🎮']];
+
+/* ================== MISIONES ================== */
+const R={
+ parejas(){runSteps('🃏 Parejas',[pasoParejas(0),pasoParejas(1),mcPlural()],'parejas',R.parejas,'🃏')},
+ pinta(){runSteps('🎨 Pinta lo que oyes',[pasoPinta(0),pasoPinta(1),pasoPinta(2)],'pinta',R.pinta,'🎨')},
+ descarta(){runSteps('🕵️ Descarta',[pasoDescarta(true),pasoDescarta(false),mcHeShe(),mcGot()],'descarta',R.descarta,'🕵️')},
+ varita(){runSteps('🪄 La varita mágica',[pasoVarita(0),pasoVarita(1),pasoVarita(2),mcHes()],'varita',R.varita,'🪄')},
+ contrarios(){const v=mezcla(VOCAB.filter(w=>w[2]==='adjetivo')).slice(0,2);
+   runSteps('↔️ Los contrarios',[{t:'lines',q:'Une cada palabra con su contraria',pairs:mezcla(PARES).slice(0,5)},...v.map(vocabSentQ),mcWear()],'contrarios',R.contrarios,'↔️')},
+ parque(){runSteps('🏞️ Llena el parque',[pasoParque(0),pasoParque(1),pasoParque(2),binsThere()],'parque',R.parque,'🏞️')},
+ plurales(){const g=mezcla(RAROS),otro=azar(GENTE.filter(x=>!x.raro)),voc=azar(VOCAB.filter(w=>w[2]==='persona'));
+   runSteps('🔤 Uno o muchos',[tilesPlural(g[0]),tilesPlural(g[1]),tilesPlural(g[2]),tipoPlural(g[3]),tipoPlural(otro),vocabSentQ(voc)],'plurales',R.plurales,'🔤')},
+ escribe(){runSteps('✍️ Descríbelo tú',[pasoEscribe('hes'),pasoEscribe('got'),pasoEscribe('wear'),pasoEscribe(azar(['there','heshe'])),pasoOrdena(azar(['hes','got','wear','there']))],'escribe',R.escribe,'✍️')},
+};
+/* La ruta: un día de 15 a 20 minutos, de lo fácil a lo difícil (el padre, 1-dic), y al final la prueba */
+const ROUTE_ST=[{k:'parejas',n:'Parejas',ic:'🃏',min:2},{k:'pinta',n:'Pinta lo que oyes',ic:'🎨',min:2},{k:'descarta',n:'Descarta',ic:'🕵️',min:2},
+ {k:'varita',n:'La varita mágica',ic:'🪄',min:2},{k:'contrarios',n:'Los contrarios',ic:'↔️',min:2},{k:'parque',n:'Llena el parque',ic:'🏞️',min:2},
+ {k:'plurales',n:'Uno o muchos',ic:'🔤',min:3},{k:'escribe',n:'Descríbelo tú',ic:'✍️',min:3}];
+
+/* ================== PRUEBA FINAL: 10 preguntas sin tiempo ================== */
+function preguntasExamen(){const t=x=>({q:x.q,opts:x.opts,a:x.a});
+  const pl=mezcla(RAROS).slice(0,2).map(g=>({q:`Escribe el plural: one ${g.en}, two …`,escribe:[g.pl]}));
+  const [a,b]=azar(PARES);const con={q:`Escribe lo contrario de «${a}»`,escribe:[b]};
+  return [...pl,con,...[mcHes(),mcGot(),mcWear(),mcHeShe(),mcThere(),mcThere(),mcPlural()].map(t)]}
+
+/* ================== CONFIGURACIÓN PARA EL MOTOR ================== */
+const JUEGO={
+ id:'ingles-personas',
+ marca:'Describir personas',
+ codigo:'MISIÓN PERSONAS · 2º',
+ curso:2, estilo:5, voz:'en-GB', tildesCuentan:false,
+ claves:{estado:'ingles_personas',ruta:'ingles_personas_ruta',arcade:'ingles_personas_arcade',nombre:'mision_name_2'},
+ pasos:PASOS,
+ saludo:'Pinta, voltea cartas, usa la varita y describe: She\'s tall and she\'s got blue eyes.',
+ notaBoletin:'Solo cuenta la primera respuesta. Uno o muchos y Descríbelo tú valen doble: es escribir sin ayuda.',
+ menu:[
+   ['#','👀 Mirar y escuchar'],
+   ['parejas','🃏','Parejas','Uno y muchos, y los contrarios'],
+   ['pinta','🎨','Pinta lo que oyes','She\'s got blue eyes…'],
+   ['descarta','🕵️','Descarta','Pista a pista, hasta que queda uno'],
+   ['#','✋ Mover y transformar'],
+   ['varita','🪄','La varita mágica','He\'s old and strong'],
+   ['contrarios','↔️','Los contrarios','tall ↔ short'],
+   ['parque','🏞️','Llena el parque','There is · There are'],
+   ['#','✏️ Escribir'],
+   ['plurales','🔤','Uno o muchos','child → children'],
+   ['escribe','✍️','Descríbelo tú','Sin opciones'],
+   ['#','👑 Prueba'],
+   ['exam','👑','PRUEBA FINAL','10 preguntas, sin prisa'],
+   ['#','🎮 Arcade'],
+   ['arcade','🎮','Arcade','Detective en la plaza y Duelo de cartas'],
+ ],
+ chuleta:`<div class="box"><h2>📘 Chuleta de las personas</h2>
+<table class="rules">
+${GENTE.map(g=>`<tr><td><b>${g.en}</b> → <b>${g.pl}</b> = ${g.es}${g.raro?' <i>(plural raro)</i>':''}</td></tr>`).join('')}
+${PARES.map(([a,b])=>`<tr><td><b>${a}</b> = ${ADJ_[a].es} ↔ <b>${b}</b> = ${ADJ_[b].es}</td></tr>`).join('')}
+<tr><td><b>handsome</b> = guapo</td></tr>
+<tr><td><b>He's tall and young.</b> Cómo es (He's = He is).</td></tr>
+<tr><td><b>She's got blue eyes and blonde hair.</b> Qué tiene: ojos <i>brown / blue</i>, pelo <i>blonde / black / brown</i>.</td></tr>
+<tr><td><b>She's wearing a red dress and yellow boots.</b> Qué lleva puesto.</td></tr>
+<tr><td><b>He</b> para un chico · <b>She</b> para una chica.</td></tr>
+<tr><td><b>There is</b> con uno (There is a cat) · <b>There are</b> con más (There are two boys).</td></tr>
+</table></div>`,
+ examen:{min:0,dia:'la prueba',preguntas:preguntasExamen},
+ ruta:{facil:true,minutos:'15 a 20',partes:[],estacion(){},textoFin:'Ahora, la prueba final: 10 preguntas, sin prisa.'},
+ arcade:{
+  abierto:true, /* el padre, 1-dic: abierto desde el primer día */
+  /* Arcade propio (el padre, 1-dic: Detective en la plaza y Duelo de cartas de personas) */
+  juegos:[{k:'detective',ic:'🔎',c:'m1',n:'Detective en la plaza',d:'Escucha a quién buscan y tócalo antes de que se acabe el tiempo.',
+    src:['../vendor/zzfx.js','arcade/detective.js?v=1']},
+   {k:'duelo',ic:'🃏',c:'m2',n:'Duelo de cartas',d:'Ataca al guardián con la frase que describe tu carta. Tres seguidas cargan el golpe fuerte.',
+    src:['../vendor/zzfx.js','arcade/duelo.js?v=1']}],
+  bloques:[{k:'mix',n:'Todo mezclado',ic:'🎲'}],jefes:{mix:['🤖','Robot guardián']},
+  test(){return [...Array(8)].map(()=>azar([mcHes,mcGot,mcWear,mcThere,mcPlural])())},
+  deletreo(){return GENTE.map(g=>({q:`one ${g.en}, two…`,h:g.pl,a:g.pl}))},
+ },
+};
+</script>
+<script src="../motor-beta/piel.js?v=33"></script>
+<script src="../motor-beta/motor.js?v=33"></script>
+</body>
+</html>

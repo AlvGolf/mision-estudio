@@ -65,6 +65,12 @@ await new Promise(r => servidor.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${servidor.address().port}`;
 
 const navegador = await chromium.launch({ channel: 'chrome', headless: !VER, args: ['--mute-audio'] });
+/* La voz de los juegos (speechSynthesis) va por la voz de Windows, no por el audio de Chrome: --mute-audio no la calla.
+   El padre, 1-dic: «se escucha la voz de la profe de inglés en el ordenador, es muy molesto». Cada página de prueba nace muda. */
+{ const nuevo = navegador.newContext.bind(navegador);
+  navegador.newContext = async (...a) => { const ctx = await nuevo(...a);
+    await ctx.addInitScript(() => { try { if (window.speechSynthesis) { speechSynthesis.speak = () => {}; } window.SpeechSynthesisUtterance = function () {}; } catch (e) { } });
+    return ctx; }; }
 const RESUMEN = [];
 
 for (const juego of juegos) {
@@ -368,7 +374,7 @@ for (const juego of juegos) {
     for (const k of propios) {
       await page.evaluate(() => { BLOCKS.forEach(b => { GR[b.k] = [8]; }); if (typeof ARCA !== "undefined") ARCA = true; save(); R.arcade(); }); /* 23-nov: en la normal se abre con la primera vuelta y su examen (ARCA) */
       await page.click(`[data-j="${k}"]`);
-      const jugador = { cohete: jugarCohete, torre: jugarTorre, tijeras: jugarTijeras, cartas: jugarCartas, foto: jugarFoto }[k];
+      const jugador = { cohete: jugarCohete, torre: jugarTorre, tijeras: jugarTijeras, cartas: jugarCartas, foto: jugarFoto, detective: jugarDetective, duelo: jugarDuelo }[k];
       if (!jugador) { aviso(`El juego del arcade «${k}» no tiene jugador en el verificador`); continue; }
       const r = await jugador(page);
       await page.screenshot({ path: path.join(dirCapturas, `arcade-${k}.png`) });
@@ -731,6 +737,92 @@ async function jugarFoto(page) {
     if (est.estrella !== 1) return { error: 'terminar el reportaje no da la estrella del arcade' };
     if (!Object.keys(est.arc.best || {}).some(c => c.startsWith('foto:'))) return { error: 'no se guarda el récord del fotógrafo' };
     return { nota: `a 390 px y sin desbordes: espera a «Empezar»; la foto al niño equivocado no cuenta y queda para repasar; la del bueno dentro del marco, sí (${buenas}); reportaje, estrella y récord` };
+  } finally { await page.setViewportSize({ width: 820, height: 1180 }); }
+}
+
+/* 🔎 Detective en la plaza (1-dic, «Describir personas» de 2º): en el primer caso toca a propósito a otra persona
+   (no cierra el caso y queda para repasar) y luego a la buena; en los demás, a la buena. Tiene que cerrar el caso y dar la estrella. */
+async function jugarDetective(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  try {
+    await page.evaluate(() => { BEST.arcade = 0; save(); });
+    if (!await page.waitForSelector('#deGo', { timeout: 8000 }).then(() => true, () => false)) return { error: 'no sale el botón «Empezar» del detective' };
+    await page.waitForTimeout(400);
+    if (await page.evaluate(() => window._DETE && window._DETE.fase) !== 'portada') return { error: 'el caso arranca solo, sin esperar a «Empezar»' };
+    await page.click('#deGo');
+    let fallada = false, buenas = 0, desborde = null;
+    for (let n = 0; n < 40; n++) {
+      const D = await page.evaluate(() => window._DETE);
+      if (!D) break;
+      if (D.fase !== 'caso') { await page.waitForTimeout(80); continue; }
+      if (!desborde) { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) desborde = `a 390 px, la plaza se sale ${w} px por la derecha`; }
+      if (D.ronda === 0 && !fallada) {
+        await page.click(`.de-per[data-j="${(D.objetivo + 1) % 8}"]`); await page.waitForTimeout(80);
+        const E = await page.evaluate(() => window._DETE);
+        if (E.buenas !== D.buenas || E.fase !== 'caso') return { error: 'tocar a otra persona cierra el caso o cuenta como buena' };
+        fallada = true; continue;
+      }
+      await page.click(`.de-per[data-j="${D.objetivo}"]`); await page.waitForTimeout(80);
+      const E = await page.evaluate(() => window._DETE);
+      if (E && E.buenas !== D.buenas + 1) return { error: 'tocar a la persona buena no cuenta' };
+      buenas++;
+      await page.waitForFunction(r => !window._DETE || window._DETE.ronda !== r, D.ronda, { timeout: 6000 }).catch(() => { });
+    }
+    await page.waitForTimeout(800);
+    const fin = await page.locator('#app').innerText().catch(() => '');
+    const est = await page.evaluate(() => ({ estrella: BEST.arcade, arc: JSON.parse(localStorage.getItem(JUEGO.claves.arcade) || '{}') }));
+    if (desborde) return { error: desborde };
+    if (!fallada) return { error: 'no se ha podido tocar a otra persona a propósito' };
+    if (!Object.keys(est.arc.repasar || {}).length) return { error: 'tocar a otra persona no queda apuntado para repasar' };
+    if (!/Caso cerrado/.test(fin)) return { error: `no se cierra el caso (pantalla: «${fin.slice(0, 80).replace(/\s+/g, ' ')}»)` };
+    if (est.estrella !== 1) return { error: 'cerrar el caso no da la estrella del arcade' };
+    if (!Object.keys(est.arc.best || {}).some(c => c.startsWith('detective:'))) return { error: 'no se guarda el récord del detective' };
+    return { nota: `a 390 px y sin desbordes: espera a «Empezar»; tocar a otra persona no cuenta y queda para repasar; la buena, sí (${buenas}); caso cerrado, estrella y récord` };
+  } finally { await page.setViewportSize({ width: 820, height: 1180 }); }
+}
+
+/* 🃏 Duelo de cartas de personas (1-dic, «Describir personas» de 2º): falla la primera carta (quita un corazón y queda para repasar),
+   acierta tres seguidas, falla el primer golpe fuerte (no quita vida), acierta tres más y el segundo golpe fuerte (quita doble) hasta ganar. */
+async function jugarDuelo(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  try {
+    await page.evaluate(() => { BEST.arcade = 0; save(); });
+    if (!await page.waitForSelector('#duGo', { timeout: 8000 }).then(() => true, () => false)) return { error: 'no sale el botón «Empezar» del duelo' };
+    await page.waitForTimeout(300);
+    if (await page.evaluate(() => window._DUELO && window._DUELO.fase) !== 'portada') return { error: 'el duelo arranca solo, sin esperar a «Empezar»' };
+    await page.click('#duGo');
+    let n = 0, fallada = false, fuertes = 0, desborde = null;
+    for (let v = 0; v < 80; v++) {
+      const D = await page.evaluate(() => window._DUELO);
+      if (!D) break;
+      if (D.fase === 'resultado' || D.fase === 'portada') { await page.waitForTimeout(80); continue; }
+      if (!desborde) { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) desborde = `a 390 px, el duelo se sale ${w} px por la derecha`; }
+      if (D.fase === 'pregunta') {
+        const mala = !fallada; await page.click(`.du-opts .opt[data-j="${mala ? (D.buena + 1) % 3 : D.buena}"]`); await page.waitForTimeout(60);
+        const E = await page.evaluate(() => window._DUELO);
+        if (mala) { if (E.vT !== D.vT - 1) return { error: 'fallar la frase no quita un corazón' }; fallada = true; }
+        else if (E.vR !== D.vR - 1) return { error: 'acertar la frase no quita vida al guardián' };
+        n++;
+      } else if (D.fase === 'fuerte') {
+        const bien = fuertes > 0; await page.fill('#duIn', bien ? D.palabra : 'xx'); await page.click('#duOk'); await page.waitForTimeout(60);
+        const E = await page.evaluate(() => window._DUELO);
+        if (!bien && E.vR !== D.vR) return { error: 'el golpe fuerte mal escrito quita vida al guardián' };
+        if (bien && E.vR !== D.vR - 2) return { error: 'el golpe fuerte bien escrito no quita doble' };
+        fuertes++;
+      }
+      await page.waitForFunction(() => !window._DUELO || window._DUELO.fase !== 'resultado', null, { timeout: 5000 }).catch(() => { });
+    }
+    await page.waitForTimeout(800);
+    const fin = await page.locator('#app').innerText().catch(() => '');
+    const est = await page.evaluate(() => ({ estrella: BEST.arcade, arc: JSON.parse(localStorage.getItem(JUEGO.claves.arcade) || '{}') }));
+    if (desborde) return { error: desborde };
+    if (!fallada) return { error: 'no se ha podido fallar una carta a propósito' };
+    if (fuertes < 2) return { error: `el golpe fuerte salió ${fuertes} vez/veces (tenían que ser dos: mal y bien)` };
+    if (!Object.keys(est.arc.repasar || {}).length) return { error: 'la carta fallada no queda apuntada para repasar' };
+    if (!/Duelo ganado/.test(fin)) return { error: `no se gana el duelo (pantalla: «${fin.slice(0, 80).replace(/\s+/g, ' ')}»)` };
+    if (est.estrella !== 1) return { error: 'ganar el duelo no da la estrella del arcade' };
+    if (!Object.keys(est.arc.best || {}).some(c => c.startsWith('duelo:'))) return { error: 'no se guarda el récord del duelo' };
+    return { nota: `a 390 px y sin desbordes: espera a «Empezar»; fallar quita un corazón y queda para repasar; tres aciertos cargan el golpe fuerte; mal escrito no quita vida, bien escrito quita doble; ${n} cartas, duelo ganado, estrella y récord` };
   } finally { await page.setViewportSize({ width: 820, height: 1180 }); }
 }
 
@@ -1351,6 +1443,76 @@ async function jugarPaso(page, S, mal, tag, t, { fallo, aviso }) {
         await st.locator(`.rp-per[data-j="${mal ? (S.bueno + 1) % S.gente.length : S.bueno}"]`).click();
         if (!mal && !/encontrado/.test(await fbTxt())) fallo(`[${tag}] «${t}»: tocar al niño que dice la frase sale mal`);
       } else fallo(`[${tag}] «${t}»: modo de la ropa desconocido (${S.modo})`);
+      break;
+    }
+    /* 🧑 Describir personas (1-dic, formato propio del juego en JUEGO.pasos): pintar, parejas, descartar, la varita, el parque,
+       ordenar y escribir. Lo que se arrastra se arrastra de verdad; cada paso trae su respuesta en los datos. */
+    case 'personas': {
+      const fbTxt = async () => (await page.locator('#fb').innerText().catch(() => ''));
+      const hecho = async () => !!(await page.locator('#nx .btn').count());
+      if (S.modo === 'pinta') {
+        const otro = c => ['brown', 'blue', 'black', 'blonde', 'red', 'green', 'pink', 'purple'].find(x => x !== c);
+        for (const [i, k] of S.partes.entries()) {
+          await st.locator(`.pe-bote[data-col="${mal && i === 0 ? otro(S.p[k]) : S.p[k]}"]`).click();
+          await st.locator(`#plz [data-p="${k}"]`).last().dispatchEvent('click');
+        }
+        await st.locator('#pchk').click();
+        if (!mal && !/Igualito/.test(await fbTxt())) fallo(`[${tag}] «${t}»: pintar justo lo que dice la frase sale mal (${await fbTxt()})`);
+        if (mal && /Igualito/.test(await fbTxt())) fallo(`[${tag}] «${t}»: pintar los ojos de otro color sale bien`);
+      } else if (S.modo === 'parejas') {
+        const carta = j => st.locator(`.pe-carta[data-j="${j}"]`);
+        if (mal) { const a = 0, b = S.cartas.findIndex((c, j) => j > 0 && c.par !== S.cartas[0].par);
+          for (let r = 0; r < 4; r++) { await carta(a).click(); await carta(b).click(); await page.waitForTimeout(1100); } }
+        const vistos = new Set();
+        for (const [i, c] of S.cartas.entries()) { if (vistos.has(i)) continue; const j = S.cartas.findIndex((d, k) => k !== i && d.par === c.par);
+          vistos.add(i); vistos.add(j); await carta(i).click(); await carta(j).click();
+          if (!await carta(i).evaluate(e => e.classList.contains('ok'))) { fallo(`[${tag}] «${t}»: voltear una pareja buena («${c.dice}») no la deja vuelta`); return; } }
+        if (!await hecho()) fallo(`[${tag}] «${t}»: con todas las parejas vueltas no se acaba`);
+        else if (!mal && !/Todas/.test(await fbTxt())) fallo(`[${tag}] «${t}»: las parejas sin fallos no salen bien`);
+        else if (mal && !/cuatro fallos|4 fallos/.test(await fbTxt())) fallo(`[${tag}] «${t}»: con cuatro fallos la nota no lo dice («${await fbTxt()}»)`);
+      } else if (S.modo === 'descarta') {
+        const tt = S.gente[S.obj], vale = (a, k) => a.s === tt.s && S.attrs.slice(0, k + 1).every(d => a[d] === tt[d]);
+        if (mal) { await st.locator(`.pe-per[data-j="${S.obj}"]`).click(); if (!/no lo eches/.test(await fbTxt())) fallo(`[${tag}] «${t}»: echar a quien sí es así no avisa`); }
+        for (let n = 0; n < 60 && !await hecho(); n++) {
+          const k = await st.locator('#dGen').getAttribute('data-k');
+          if (k === 'espera') { await page.waitForTimeout(150); continue; }
+          const fuera = await st.locator('.pe-per').evaluateAll(bs => bs.map(b => b.classList.contains('fuera')));
+          const j = S.gente.findIndex((p, jj) => !fuera[jj] && !vale(p, +k));
+          if (j < 0) { await page.waitForTimeout(150); continue; }
+          await st.locator(`.pe-per[data-j="${j}"]`).click();
+        }
+        if (!await hecho()) { fallo(`[${tag}] «${t}»: descartando a los que no son así no se termina`); return; }
+        if (!await st.locator(`.pe-per[data-j="${S.obj}"].ok`).count()) fallo(`[${tag}] «${t}»: al final no queda marcada la persona buena`);
+        if (!mal && !/sin fallos/.test(await fbTxt())) fallo(`[${tag}] «${t}»: descartar sin fallos no sale bien`);
+      } else if (S.modo === 'varita') {
+        const quiero = Object.values(S.obj), contrario = w => Object.values({ a: ['tall', 'short'], b: ['fat', 'thin'], c: ['old', 'young'], d: ['strong', 'weak'], e: ['dirty', 'clean'] }).find(p => p.includes(w)).find(x => x !== w);
+        for (const [i, w] of quiero.entries()) await arrastrarOTocar(st.locator(`.pe-hechizo[data-w="${mal && i === 0 ? contrario(w) : w}"]`), st.locator('#vDi'), 'varita');
+        const chips = await st.locator('#vCh .chip').allTextContents();
+        if (!mal && quiero.some(w => !chips.includes(w))) fallo(`[${tag}] «${t}»: arrastrar las palabras a la persona no la cambia (lleva: ${chips.join(', ') || 'nada'})`);
+        await st.locator('#pchk').click();
+        if (!mal && !/perfecta/.test(await fbTxt())) fallo(`[${tag}] «${t}»: la persona como dice «${S.frase}» sale mal`);
+        if (mal && /perfecta/.test(await fbTxt())) fallo(`[${tag}] «${t}»: con una palabra cambiada por su contraria sale bien`);
+      } else if (S.modo === 'parque') {
+        const lleva = Object.entries(S.obj).flatMap(([k, n]) => Array(n).fill(k));
+        if (mal) lleva.push(S.banco.find(b => !(b.k in S.obj)).k);
+        for (const k of lleva) await arrastrarOTocar(st.locator(`#pBan .pe-cosa[aria-label="${k}"]`).first(), st.locator('#pPar'), 'parque');
+        const dentro = await st.locator('#pPar .pe-cosa').count();
+        if (dentro !== lleva.length) fallo(`[${tag}] «${t}»: arrastré ${lleva.length} al parque y hay ${dentro}`);
+        await st.locator('#pchk').click();
+        if (!mal && !/Perfecto/.test(await fbTxt())) fallo(`[${tag}] «${t}»: el parque justo como dice «${S.frase}» sale mal`);
+        if (mal && /Perfecto/.test(await fbTxt())) fallo(`[${tag}] «${t}»: con una cosa de más en el parque sale bien`);
+      } else if (S.modo === 'ordenar') {
+        const pal = S.frase.replace(/[.?]$/, '').split(' ');
+        if (await st.locator('#rfic .pe-fic').filter({ hasText: /^[.?]$/ }).count()) fallo(`[${tag}] «${t}»: entre las fichas sale el punto`);
+        for (const w of (mal ? [...pal].reverse() : pal)) await st.locator(`#rfic .pe-fic[data-w="${w}"]`).first().click();
+        await st.locator('#pchk').click();
+        if (!mal && !/Muy bien/.test(await fbTxt())) fallo(`[${tag}] «${t}»: ordenar bien «${S.frase}» sale mal`);
+      } else if (S.modo === 'escribe') {
+        const huecos = S.trozos.filter(x => typeof x === 'object');
+        for (const [i, h] of huecos.entries()) await st.locator(`.pe-escribe input[data-h="${i}"]`).fill(mal ? 'x' : (S.libre ? huecos[huecos.length - 1 - i].a : h.a));
+        await st.locator('#pchk').click();
+        if (!mal && !/perfecta/.test(await fbTxt())) fallo(`[${tag}] «${t}»: escribir ${huecos.map(h => h.a).join(' y ')}${S.libre ? ' (en otro orden)' : ''} sale mal`);
+      } else fallo(`[${tag}] «${t}»: modo de las personas desconocido (${S.modo})`);
       break;
     }
     default:
