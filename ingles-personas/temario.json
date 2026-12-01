@@ -1,0 +1,39 @@
+{
+ "juego": "ingles-personas",
+ "asignatura": "Inglés",
+ "curso": "2º",
+ "examen": "-",
+ "fuente": "Cuatro fichas de Inglés de 2º (fotos del 1-dic-2026): «People» (pág. 55), «Describing people» (pág. 56), «Describing people! (He / She)» (pág. 63) y «Grammar: There is / There are» (pág. 69). Sin examen: es para repasar y aprender jugando (el padre, 1-dic).",
+ "vocabulario": [
+  {"en": "child", "es": "niño o niña", "grupo": "people", "plural": "children"},
+  {"en": "person", "es": "persona", "grupo": "people", "plural": "people"},
+  {"en": "woman", "es": "mujer", "grupo": "people", "plural": "women"},
+  {"en": "man", "es": "hombre", "grupo": "people", "plural": "men"},
+  {"en": "baby", "es": "bebé", "grupo": "people", "plural": "babies"},
+  {"en": "boy", "es": "niño", "grupo": "people", "plural": "boys"},
+  {"en": "girl", "es": "niña", "grupo": "people", "plural": "girls"},
+  {"en": "short", "es": "bajo", "grupo": "describing", "contrario": "tall"},
+  {"en": "tall", "es": "alto", "grupo": "describing", "contrario": "short"},
+  {"en": "fat", "es": "gordo", "grupo": "describing", "contrario": "thin"},
+  {"en": "thin", "es": "delgado", "grupo": "describing", "contrario": "fat"},
+  {"en": "pretty", "es": "guapa", "grupo": "describing", "contrario": "ugly"},
+  {"en": "ugly", "es": "feo", "grupo": "describing", "contrario": "pretty"},
+  {"en": "handsome", "es": "guapo", "grupo": "describing"},
+  {"en": "old", "es": "viejo o mayor", "grupo": "describing", "contrario": "young"},
+  {"en": "young", "es": "joven", "grupo": "describing", "contrario": "old"},
+  {"en": "strong", "es": "fuerte", "grupo": "describing", "contrario": "weak"},
+  {"en": "weak", "es": "débil", "grupo": "describing", "contrario": "strong"},
+  {"en": "dirty", "es": "sucio", "grupo": "describing", "contrario": "clean"},
+  {"en": "clean", "es": "limpio", "grupo": "describing", "contrario": "dirty"}
+ ],
+ "ojos_y_pelo": ["brown eyes", "blue eyes", "blonde hair", "black hair", "brown hair"],
+ "ropa": "Las 12 prendas y los 11 colores de «La ropa en inglés» (ingles-ropa/temario.json), solo de repaso en «He's / She's wearing».",
+ "gramatica": [
+  {"id": "plurales", "punto": "Plurales: child → children, person → people, woman → women, man → men, baby → babies; boy → boys, girl → girls", "test": "-", "escribir": "-", "ordenar": "-"},
+  {"id": "hes", "punto": "He's / She's + adjetivo: He's tall and young. She's short and young.", "test": "-", "escribir": "-", "ordenar": "-"},
+  {"id": "hes-got", "punto": "He's got / She's got + ojos y pelo: She's got blue eyes and blonde hair.", "test": "-", "escribir": "-", "ordenar": "-"},
+  {"id": "hes-wearing", "punto": "He's wearing / She's wearing + ropa con su color: She's wearing a red dress and yellow boots.", "test": "-", "escribir": "-", "ordenar": "-"},
+  {"id": "he-she", "punto": "He para un chico, she para una chica: el pronombre casa con el dibujo.", "test": "-", "escribir": "-", "ordenar": "-"},
+  {"id": "there-is-are", "punto": "There is + uno (There is a boy. There is a cat in a hat.); There are + más de uno (There are two boys. There are many boys.)", "test": "-", "escribir": "-", "ordenar": "-"}
+ ]
+}
