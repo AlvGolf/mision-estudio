@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Misión Mates · Unidad 3</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../motor/motor.css?v=33">
+<link rel="stylesheet" href="../motor/motor.css?v=34">
 </head>
 <body>
 <header>
@@ -128,12 +128,12 @@ const TORNEO=[
  {...ORGANIZA,q:'¿Cuánto dinero de premio le toca a cada equipo?',opts:['50 €','25 €','52 €'],a:'50 €',ex:'1.250 : 25 = 50, exacta.'},
  {...ORGANIZA,q:'¿A qué hora vuelven a empezar a la vez un partido en las dos pistas?',opts:['A las 9:40','A las 9:18','A las 9:20'],a:'A las 9:40',ex:'Múltiplos de 10: 10, 20, 30, 40… Múltiplos de 8: 8, 16, 24, 32, 40… El primero común es 40.'}];
 
-/* Examen: divisiones nuevas cada vez (nunca las del libro), con borrador */
+/* Examen: divisiones nuevas cada vez (nunca las del libro). 7-dic: salen ya montadas en la cuadrícula (div), en lugar del borrador */
 const azar=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const miles=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 function divExamen(dos){const d=dos?azar(12,48):azar(3,9),D=azar(dos?600:1000,9999),q=Math.floor(D/d),r=D%d;
-  return Math.random()<.5||!r?{q:`Haz ${miles(D)} : ${d} en el borrador. ¿Cuál es el cociente?`,a:q,num:true,borrador:true}
-    :{q:`Haz ${miles(D)} : ${d} en el borrador. ¿Cuál es el resto?`,a:r,num:true,borrador:true}}
+  return Math.random()<.5||!r?{q:`Haz ${miles(D)} : ${d}. ¿Cuál es el cociente?`,a:q,num:true,borrador:true,div:{D,d}}
+    :{q:`Haz ${miles(D)} : ${d}. ¿Cuál es el resto?`,a:r,num:true,borrador:true,div:{D,d}}}
 
 /* ================== BLOQUES CON NOTA Y ESTRELLAS ================== */
 const BLOCKS=[{k:'div1',n:'División por una cifra',w:1},{k:'mult',n:'Múltiplos',w:1},{k:'divs',n:'Divisores',w:1},{k:'hist',n:'La excursión',w:1},
@@ -189,7 +189,7 @@ const JUEGO={
    ['torneo','🏆','El torneo','Organiza el torneo del colegio'],
    ['prob','📝','Problemas','Monta la cuenta y resuélvelo'],
    ['#','👑 Examen'],
-   ['exam','👑','EXAMEN FINAL','20 preguntas · 30 minutos · con borrador'],
+   ['exam','👑','EXAMEN FINAL','20 preguntas · 30 minutos · con las cuentas en la cuadrícula'],
    ['#','🎮 Arcade'],
    ['arcade','🎮','Arcade','El Cohete del Saber y la Torre del Jefe'],
  ],
@@ -223,7 +223,7 @@ const JUEGO={
 </script>
 <script src="arcade/numeros.js?v=1"></script>
 <script src="cifras.js?v=1"></script>
-<script src="../motor/piel.js?v=33"></script>
-<script src="../motor/motor.js?v=33"></script>
+<script src="../motor/piel.js?v=34"></script>
+<script src="../motor/motor.js?v=34"></script>
 </body>
 </html>

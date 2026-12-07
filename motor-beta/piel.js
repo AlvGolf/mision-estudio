@@ -44,13 +44,18 @@ function rutaEstado(n,i,fin,hecho,corte){const D=[...Array(n)].map((_,k)=>!!fin|
    o: {est: estaciones [{k,min,ic,n}] con el examen al final · hecho(k): hecha en esta vuelta · examen: 'AAAA-MM-DD' ·
        hoy: Date · curso: 2 o 5 · mins(s): minutos de una estación (los reales si los hay)} */
 function fechaDia(d){d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+/* 7-dic (ronda 7 del artefacto de modalidades, M1): desde las 21:00 y hasta medianoche el plan es el de mañana (contando lo que
+   ya hizo hoy) y el plan y el saludo del menú dicen «Mañana». El botón «🎯 Hoy toca» del juego no cambia */
+const HORA_MANANA=21;
+function esNoche(d){return new Date(d||Date.now()).getHours()>=HORA_MANANA}
 function planHoy(o){
   if(!o.examen||!/^\d{4}-\d\d-\d\d$/.test(o.examen))return{modo:'sin'};
-  const H=new Date(fechaDia(o.hoy||new Date())+'T00:00:00'),E=new Date(o.examen+'T00:00:00'),dias=Math.round((E-H)/864e5);
-  if(dias<0)return{modo:'pasado',dias};if(dias===0)return{modo:'hoy',dias};
+  const ahora=o.hoy||new Date(),manana=esNoche(ahora),dia=new Date(ahora);if(manana)dia.setDate(dia.getDate()+1);
+  const H=new Date(fechaDia(dia)+'T00:00:00'),E=new Date(o.examen+'T00:00:00'),dias=Math.round((E-H)/864e5);
+  if(dias<0)return{modo:'pasado',dias,manana};if(dias===0)return{modo:'hoy',dias,manana};
   const [MIN,TOPE]=o.curso==2?[8,20]:[10,35],mins=o.mins||(s=>s.min||0);
   const lista=[];for(let k=0;k<dias;k++){const d=new Date(H);d.setDate(d.getDate()+k);if(dias<=3||(d.getDay()!==0&&d.getDay()!==6))lista.push(fechaDia(d))}
-  const hoy=fechaDia(H),base={dias,diasEstudio:lista.length,min:0,est:[]};
+  const hoy=fechaDia(H),base={dias,diasEstudio:lista.length,min:0,est:[],manana};
   if(!lista.includes(hoy))return{...base,modo:'libre',sigue:lista[0]||null};
   const pend=o.est.map((s,n)=>({s,n})).filter(x=>!o.hecho(x.s.k)),ex=pend.find(x=>x.s.k==='exam'),obra=pend.filter(x=>x.s.k!=='exam');
   if(hoy===lista[lista.length-1])return{...base,modo:'vispera',est:ex?[ex.n]:[],min:ex?mins(ex.s):0};
@@ -60,14 +65,15 @@ function planHoy(o){
   for(const x of obra){const t=mins(x.s);if(est.length&&m+t>cuota+2)break;est.push(x.n);m+=t}
   if(est.length===obra.length&&ex&&(m+mins(ex.s)<=TOPE||!est.length)){est.push(ex.n);m+=mins(ex.s)}
   return{...base,modo:'plan',est,min:m,cuota:Math.round(cuota),fin:est.length===pend.length}}
-/* El plan de hoy en una frase, para el juego y para el menú */
-function planFrase(p,est){if(!p)return '';const nom=n=>est[n]?`${est[n].ic} ${est[n].n}`:'',dd=p.dias===1?'mañana es el examen':`faltan ${p.dias} días para el examen`;
+/* El plan de hoy (o el de mañana, desde las 21:00) en una frase, para el juego y para el menú. Los días que faltan, contados desde hoy */
+function planFrase(p,est){if(!p)return '';const nom=n=>est[n]?`${est[n].ic} ${est[n].n}`:'',D=p.manana?'Mañana':'Hoy',faltan=p.dias+(p.manana?1:0),
+  dd=faltan===1?'mañana es el examen':`faltan ${faltan} días para el examen`;
   const dia=f=>{const d=new Date(f+'T00:00:00');return ['el domingo','el lunes','el martes','el miércoles','el jueves','el viernes','el sábado'][d.getDay()]};
   switch(p.modo){
-    case 'hoy':return '📅 ¡Hoy es el examen del cole! Mucha suerte.';
-    case 'libre':return `📅 Hoy es día libre: el plan sigue ${p.sigue?dia(p.sigue):'otro día'}. Si quieres, puedes jugar igual.`;
-    case 'vispera':return p.est.length?`📅 Hoy toca el examen final de la ruta: ${dd}.`:`📅 Hoy, repaso libre: ${dd}.`;
-    case 'plan':if(!p.est.length)return '';return `📅 Hoy: ${nom(p.est[0])}${p.est.length>1?' → '+nom(p.est[p.est.length-1]):''} · unos ${p.min} min · ${dd}`;
+    case 'hoy':return `📅 ¡${D} es el examen del cole! Mucha suerte.`;
+    case 'libre':return `📅 ${D} es día libre: el plan sigue ${p.sigue?dia(p.sigue):'otro día'}. Si quieres, puedes jugar igual.`;
+    case 'vispera':return p.est.length?`📅 ${D} toca el examen final de la ruta: ${dd}.`:`📅 ${D}, repaso libre: ${dd}.`;
+    case 'plan':if(!p.est.length)return '';return `📅 ${D}: ${nom(p.est[0])}${p.est.length>1?' → '+nom(p.est[p.est.length-1]):''} · unos ${p.min} min · ${dd}`;
     default:return ''}}
 
 /* ================== MARCA (21-nov, rondas 8 a 10 del artefacto «Logo de Misión Estudio») ==================

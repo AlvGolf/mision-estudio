@@ -23,11 +23,12 @@ Se actualiza al cerrar cada sesión. Lo esencial manda sobre lo demás: lo extra
 
 ## Abierto
 
-- **Tareas de su TO DO, para después del examen de Mates del 27-nov; hechas antes del sábado 28-nov a las 23:00** (el padre, 26-nov):
-  1. Examen final: la goma del borrador borra solo lo que pasa el dedo, sin tener que empezar de nuevo.
-  2. Examen final: otra forma de contestar las preguntas que hoy tienen papel para escribir con el dedo (no es cómodo).
-  3. Tarjeta «Hoy»: a partir de las 21:00 dice «Mañana».
-  4. Botón para cambiar de jugador en el menú, más a mano que el «no soy yo» de ahora; antes, propuestas al padre de dónde más ponerlo.
+- **Tareas de su TO DO del 26-nov: las cuatro hechas.** Las tres primeras, el 7-dic, elegidas en la ronda 7 del artefacto «Modalidades Misión Estudio» (almacén `elecciones/r7-*`) y pasadas directamente a producción por decisión del padre («llévala a producción directamente»), sin probar antes la beta:
+  1. ✅ El borrador (lo usa la Torre del Jefe) tiene ✏️ Lápiz, 🧽 Goma (borra solo por donde pasa el dedo), ↩️ Deshacer y 🗑️ Borrar todo (G2).
+  2. ✅ El examen ya no tiene papel: las preguntas con cuenta llevan la cuadrícula, como los problemas de la ruta (P1). Las divisiones (`div:{D,d}` en la pregunta) salen ya montadas; en lo demás, «Monta la cuenta». No corrige ni da pistas: solo cuenta la respuesta, bajo el rótulo «Tu respuesta» (`cuentaExamen` en `motor.js`).
+  3. ✅ Desde las 21:00 y hasta medianoche, el plan es el de mañana, contando lo que ya hizo hoy: «📅 Mañana: …» en el menú y en la ruta, «Mañana toca…» en el saludo y, la víspera del examen, «¡Mañana es el examen del cole!» (M1; `esNoche` y `planHoy` en `piel.js`). El botón «🎯 Hoy toca» del juego no cambia.
+  4. ✅ Botón «cambiar de jugador» en los menús (0f5a9ae, 24-nov).
+  - Verificador: guardas nuevas (goma, cuadrícula en el examen y plan a las 21:30), con control positivo hecho en las tres.
 
 - **Motor común en producción (20-nov).** `motor/` lo cargan los juegos normales y `motor-beta/` las betas y `pruebas-motor/`. Verificador sin fallos y 32 pantallas idénticas a la normal anterior.
 

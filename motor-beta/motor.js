@@ -269,7 +269,7 @@ function examRun(qs){
         $('#rsig').onclick=()=>{const yo=cs.filter(b=>b.classList.contains('on')).map(b=>+b.dataset.k),c=q.sil.c;
           if(yo.length===c.length&&yo.every(k=>c.includes(k)))ok++;else wrong.push({q:q.q,yo:corta(yo),a:corta(c)});i++;show()};return}
       /* Con teclado (Mates, 21-nov): se apunta sin enseñar si está bien; las correcciones salen al final */
-      if(q.num){if(q.borrador)borrador($('#eb'));teclado($('#tk'),v=>{if(mismoNum(v,q.a))ok++;else wrong.push({q:q.q,yo:v,a:fmtN(numES(q.a))});i++;setTimeout(show,120)},{neg:q.neg,boton:'Siguiente ➜'});return}
+      if(q.num){if(q.borrador)cuentaExamen($('#eb'),q);teclado($('#tk'),v=>{if(mismoNum(v,q.a))ok++;else wrong.push({q:q.q,yo:v,a:fmtN(numES(q.a))});i++;setTimeout(show,120)},{neg:q.neg,boton:'Siguiente ➜'});return}
       document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.textContent==q.a)ok++;else wrong.push({q:q.q,yo:b.textContent,a:q.a});i++;show()});}
     show();
     function finish(timeout){if(done)return;done=true;
@@ -875,6 +875,23 @@ function cuentaColumna(box,a,op,b){
   return {comprobar(){const v=filaNum(box,R-1);if(!v)return null;const ok=+v===res;
     box.querySelectorAll(`[data-f="${R-1}"]`).forEach(i=>i.classList.add(ok?'ok':'bad'));return{ok,res}}}
 }
+/* La fila de «Monta la cuenta» (los dos números y la operación); la usan los problemas de la ruta y el examen */
+function filaMontar(){return `<div class="montar"><div class="hint" style="margin:0">Monta la cuenta: escribe los números y elige la operación</div>
+  <div class="fila-m"><input class="typ" id="n1" inputmode="numeric" ${NOAUTO} aria-label="Primer número"><span class="opsel" role="group" aria-label="Operación">${['+','−','×',':'].map(o=>`<button type="button" data-op="${o}" aria-pressed="false" aria-label="${{'+':'Más','−':'Menos','×':'Por',':':'Entre'}[o]}">${o}</button>`).join('')}</span><input class="typ" id="n2" inputmode="numeric" ${NOAUTO} aria-label="Segundo número"><button class="btn sec" id="mt" type="button">Montar</button></div></div>`}
+/* Examen (7-dic, ronda 7 del artefacto de modalidades, P1): en lugar del papel, la cuenta en la cuadrícula, como en los
+   problemas de la ruta. Una división ({div:{D,d}} en la pregunta) sale ya montada; en lo demás, el niño monta la cuenta que
+   quiera (otra la sustituye). Es examen: no se comprueba ni da pistas; solo cuenta la respuesta del teclado */
+function cuentaExamen(box,q){
+  const resp=`<div class="q" style="font-size:18px;margin-top:10px">Tu respuesta</div>`;
+  if(q.div){box.innerHTML=`<div class="hint" style="margin:0">Haz la cuenta: los restos debajo y el cociente debajo del ${q.div.d}.</div><div class="cu-ex"></div>${resp}`;
+    divLibre(box.querySelector('.cu-ex'),q.div.D,q.div.d);return}
+  box.innerHTML=`${filaMontar()}<div class="hint" id="mfb" style="margin:0"></div><div class="cu-ex"></div>${resp}`;
+  let op=null;const fb=box.querySelector('#mfb');
+  box.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{op=b.dataset.op;box.querySelectorAll('[data-op]').forEach(x=>x.setAttribute('aria-pressed',x===b));sfxTap()});
+  box.querySelector('#mt').onclick=()=>{const a=numES(box.querySelector('#n1').value),b=numES(box.querySelector('#n2').value);
+    if(!(a>0)||!(b>0)||!op){fb.textContent='Escribe los dos números y elige la operación 😉';return}
+    if(op=='−'&&b>a){fb.textContent='En la resta, el número grande va arriba 😉';return}
+    fb.textContent='';const cu=box.querySelector('.cu-ex');if(op==':')divLibre(cu,a,b);else cuentaColumna(cu,a,op,b)}}
 /* ===== División por dos cifras como en el vídeo del cole (22-nov, ronda 6 del artefacto de modalidades, V3) =====
    La profesora reparte (la última cifra para las unidades del divisor y lo demás para las decenas), busca en la tabla
    de las decenas un número cerca sin pasarse y resta «hasta» empezando por las unidades, llevándose lo que toque.
@@ -946,17 +963,25 @@ function divPizarra(st,s,done){
   }
   paso();
 }
-/* Borrador para escribir con el dedo, como en papel (no se corrige) */
+/* Borrador para escribir con el dedo, como en papel (no se corrige).
+   7-dic (ronda 7 del artefacto de modalidades, G2): lápiz, goma que borra solo por donde pasa el dedo, deshacer el último
+   trazo (o la última pasada de goma) y borrar todo. Se guardan los trazos para poder deshacer y redibujar al cambiar de tamaño */
 function borrador(box){
-  box.innerHTML=`<canvas class="borr" aria-label="Borrador: escribe con el dedo"></canvas><button class="btn sec bb" type="button">🧽 Borrar el borrador</button>`;
-  const cv=box.querySelector('canvas'),ctx=cv.getContext('2d');let dib=false,ult=null;
-  const ajusta=()=>{const r=cv.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;ctx.setTransform(k,0,0,k,0,0);ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#17224a'};
-  requestAnimationFrame(ajusta);
+  box.innerHTML=`<div class="borr-h" role="group" aria-label="Herramientas del borrador"><button type="button" class="bh" data-h="lapiz" aria-pressed="true">✏️ Lápiz</button><button type="button" class="bh" data-h="goma" aria-pressed="false">🧽 Goma</button><button type="button" class="bh" data-h="undo">↩️ Deshacer</button><button type="button" class="bh bb" data-h="todo">🗑️ Borrar todo</button></div><canvas class="borr" aria-label="Borrador: escribe con el dedo"></canvas>`;
+  const cv=box.querySelector('canvas'),ctx=cv.getContext('2d');let goma=false,tr=[],cur=null;
+  const pluma=g=>{ctx.globalCompositeOperation=g?'destination-out':'source-over';ctx.lineWidth=g?26:3;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#17224a'};
+  const tramo=(g,a,b)=>{pluma(g);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x+(a===b?.1:0),b.y);ctx.stroke()};
+  const redibuja=()=>{const r=cv.getBoundingClientRect(),k=devicePixelRatio||1;if(!r.width)return;cv.width=r.width*k;cv.height=r.height*k;ctx.setTransform(k,0,0,k,0,0);
+    tr.forEach(t=>t.p.forEach((q,i)=>tramo(t.g,t.p[Math.max(0,i-1)],q)))};
+  requestAnimationFrame(redibuja);if(typeof ResizeObserver=='function'){let w=0;new ResizeObserver(()=>{const x=cv.clientWidth;if(x&&x!==w){w=x;redibuja()}}).observe(cv)}
   const pt=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
-  cv.addEventListener('pointerdown',e=>{dib=true;ult=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-  cv.addEventListener('pointermove',e=>{if(!dib)return;const p=pt(e);ctx.beginPath();ctx.moveTo(ult.x,ult.y);ctx.lineTo(p.x,p.y);ctx.stroke();ult=p});
-  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>dib=false));
-  box.querySelector('.bb').onclick=()=>{const r=cv.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height)};
+  cv.addEventListener('pointerdown',e=>{const p=pt(e);cur={g:goma,p:[p]};tr.push(cur);tramo(goma,p,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(!cur)return;const p=pt(e);tramo(cur.g,cur.p[cur.p.length-1],p);cur.p.push(p)});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{cur=null}));
+  box.querySelectorAll('.bh').forEach(b=>b.onclick=()=>{const h=b.dataset.h;
+    if(h=='undo'){tr.pop();redibuja();return}
+    if(h=='todo'){tr=[];redibuja();return}
+    goma=h=='goma';box.querySelectorAll('[data-h="lapiz"],[data-h="goma"]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));cv.classList.toggle('goma',goma)});
 }
 
 Object.assign(STEP,{
@@ -1018,8 +1043,7 @@ Object.assign(STEP,{
      (se puede montar más de una). La cuenta se comprueba pero no puntúa: solo cuenta la respuesta */
   prob(st,s,done){
     st.innerHTML=`<div class="q" style="font-size:19px">${esc(s.q)}</div>
-    <div class="montar"><div class="hint" style="margin:0">Monta la cuenta: escribe los números y elige la operación</div>
-      <div class="fila-m"><input class="typ" id="n1" inputmode="numeric" ${NOAUTO} aria-label="Primer número"><span class="opsel" role="group" aria-label="Operación">${['+','−','×',':'].map(o=>`<button type="button" data-op="${o}" aria-pressed="false" aria-label="${{'+':'Más','−':'Menos','×':'Por',':':'Entre'}[o]}">${o}</button>`).join('')}</span><input class="typ" id="n2" inputmode="numeric" ${NOAUTO} aria-label="Segundo número"><button class="btn sec" id="mt" type="button">Montar</button></div></div>
+    ${filaMontar()}
     <div id="cu"></div><div class="q" style="font-size:18px;margin-top:10px">Respuesta del problema</div><div id="tk"></div>`;
     let op=null,cu=null;
     st.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{op=b.dataset.op;st.querySelectorAll('[data-op]').forEach(x=>x.setAttribute('aria-pressed',x===b));sfxTap()});

@@ -582,7 +582,13 @@ html[data-fam] #clase .rk.yo .rk-n::after{content:"tú";font:700 12px var(--fb);
 .pad-c button:active{filter:brightness(1.25)}
 .pad-c [data-c="b"]{grid-column:span 2}
 .borr{width:100%;height:200px;background:#f7f3e8;background-image:linear-gradient(#d9e3f5 1px,transparent 1px),linear-gradient(90deg,#d9e3f5 1px,transparent 1px);background-size:34px 34px;border-radius:14px;touch-action:none;display:block;cursor:crosshair}
-.bb{font-size:15px;padding:7px 12px;margin:6px 0 10px}
+.borr.goma{cursor:cell}
+/* 7-dic: lápiz, goma, deshacer y borrar todo encima del borrador (botones de 44 px para el dedo) */
+.borr-h{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.bh{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card2);color:var(--txt);cursor:pointer;touch-action:manipulation}
+.bh[aria-pressed="true"]{background:var(--gold);color:#3a2700;border-color:var(--gold)}
+.bh.bb{margin-left:auto;background:transparent}
+.cu-ex{margin:4px 0 8px}
 .montar{background:var(--sunk);border-radius:14px;padding:10px;margin:8px 0;display:grid;gap:8px}
 .fila-m{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .fila-m input.typ{max-width:120px;margin:0}

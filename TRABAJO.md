@@ -12,4 +12,3 @@ Claude Code y el Claude de la app trabajan en el mismo repositorio. Este archivo
 
 | Juego (carpeta) | Quién | Desde | Qué está haciendo |
 |---|---|---|---|
-| motor-beta, mates-u3-beta y menús (plantilla) | Claude Code | 7-dic | Goma con deshacer, cuenta en cuadrícula en el examen y «Mañana» desde las 21:00 (ronda 7 de Modalidades) |

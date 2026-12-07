@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="{{ICONO}}">
 <meta name="apple-mobile-web-app-title" content="{{TITULO_APP}}">
 <link rel="icon" href="{{RAIZ}}marca/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{{RAIZ}}{{MOTOR}}/motor.css?v=33">
+<link rel="stylesheet" href="{{RAIZ}}{{MOTOR}}/motor.css?v=34">
 <style>
 /* Menú de la suite (ronda 6 del rediseño, 21-nov): S1 «estanterías por asignatura» con la pantalla de curso de la S2 al empezar. */
 header h1{display:flex;align-items:center;gap:8px;cursor:default}
@@ -68,7 +68,7 @@ let CURSO=null;try{CURSO=+localStorage.getItem(SUITE.cursoK)===SUITE.curso?SUITE
 const JUEGO={id:'menu',estilo:0,curso:SUITE.curso};
 </script>
 <script src="{{RAIZ}}juegos.js"></script>
-<script src="{{RAIZ}}{{MOTOR}}/piel.js?v=33"></script>
+<script src="{{RAIZ}}{{MOTOR}}/piel.js?v=34"></script>
 <script>
 const app=()=>document.getElementById('app');
 const RAIZ='{{RAIZ}}';
@@ -123,10 +123,12 @@ function pinta(){
   if(!nombre())return pideNombre();
   if(!CURSO)return elegirCurso();
   const R=resumen(),js=JUEGOS.filter(j=>j.curso===CURSO).map(j=>({...j,d:dias(j.examen),r:R[j.id]}));
-  const prox=js.filter(j=>j.d>=0).sort((a,b)=>a.d-b.d)[0];
+  /* 7-dic: con la piel que trae esNoche (motor beta), desde las 21:00 el saludo habla de mañana y el examen de hoy ya no es el próximo */
+  const noche=typeof esNoche==='function'&&esNoche();
+  const prox=js.filter(j=>j.d>=(noche?1:0)).sort((a,b)=>a.d-b.d)[0];
   const A=j=>ASIGNATURAS[j.asignatura]||{n:j.asignatura,ic:'📘',col:'#3dd6ff'};
   let i=0;const ent=()=>`ent" style="--i:${i++}`;
-  const hola=`¡Hola, ${esc(nombre())}!`,saludo=prox?`${hola} Hoy toca ${A(prox).n}: el examen es ${cuando(prox.d)}.`:js.length?`${hola} Elige tu misión.${js.some(j=>j.d<0)?' Los exámenes pasados sirven para repasar.':''}`:`${hola} Los juegos de tu curso llegarán muy pronto.`;
+  const hola=`¡Hola, ${esc(nombre())}!`,saludo=prox?(noche&&prox.d===1?`${hola} Mañana es el examen de ${A(prox).n}: ¡mucha suerte!`:`${hola} ${noche?'Mañana':'Hoy'} toca ${A(prox).n}: el examen es ${cuando(prox.d)}.`):js.length?`${hola} Elige tu misión.${js.some(j=>j.d<0)?' Los exámenes pasados sirven para repasar.':''}`:`${hola} Los juegos de tu curso llegarán muy pronto.`;
   const tarjeta=j=>`<a class="tarj ${j.d<0?'pasado ':''}${ent()};--asig:${A(j).col}" href="${ir(j.carpeta)}" data-id="${j.id}" aria-expanded="false"><b>${esc(j.titulo)}</b><small>${esc(j.temas||'')}</small>
     <small>${j.examen?`Examen ${fecha(j.examen)}${j.d<0?' · para repasar':' · '+cuando(j.d)}`:'Para practicar cuando quieras'}</small><span class="sem">${semaforo(j.r)}</span></a>`;
   // asignaturas ordenadas por su próximo examen; las que solo tienen exámenes pasados, al final
@@ -134,7 +136,7 @@ function pinta(){
   const asigs=[...new Set(js.map(j=>j.asignatura))].sort((a,b)=>orden(a)-orden(b));
   app().innerHTML=`${guia(saludo+(SUITE.jugador?` <button class="tab" id="chj" style="font-size:12px;padding:3px 10px">👤 cambiar de jugador</button>`:''),{saluda:1})}
     ${prox?`<a class="prox ${ent()}" href="${ir(prox.carpeta)}" data-id="${prox.id}"><small>Próximo examen · ${cuando(prox.d)}</small><b>${A(prox).ic} ${esc(A(prox).n)} · ${esc(prox.titulo)}</b>
-      <span>${prox.r&&prox.r.nota!=null?'Tu nota ahora: '+semaforo(prox.r).slice(3)+' · sigue la ruta de hoy':'Empieza por la 🧭 ruta de estudio'}</span></a>`:''}
+      <span>${prox.r&&prox.r.nota!=null?'Tu nota ahora: '+semaforo(prox.r).slice(3)+' · sigue la ruta de '+(noche?'mañana':'hoy'):'Empieza por la 🧭 ruta de estudio'}</span></a>`:''}
     ${asigs.map(a=>`<section class="estante"><h2 class="${ent()}">${ASIGNATURAS[a]?.ic||'📘'} ${esc(ASIGNATURAS[a]?.n||a)}</h2><div class="cuerpo"><div class="fila">${js.filter(j=>j.asignatura===a).sort((x,y)=>(x.d<0)-(y.d<0)||(x.d<0?y.d-x.d:x.d-y.d)).map(tarjeta).join('')}</div></div></section>`).join('')
       ||`<div class="vacio ${ent()}">Todavía no hay juegos de ${CURSO}º. En cuanto llegue el temario, aparecerán aquí.</div>`}
     <div id="instalar"></div>`;

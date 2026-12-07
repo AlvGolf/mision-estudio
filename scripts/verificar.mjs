@@ -195,6 +195,7 @@ for (const juego of juegos) {
     // La primera estación se hace pasar por 4 minutos: al acabarla, el mapa tiene que decir «tú: 4 min»
     await page.evaluate(() => { if (typeof ROUTE !== 'undefined' && ROUTE && ROUTE.t0) { ROUTE.t0 -= 240000; saveRoute(); } });
     let pasos = 0, estaciones = 1, atasco = 0, ultimo = '', n = 0, preguntasEx = 0;
+    const exCuenta = { div: 0, montar: 0, montada: 0 };
     const examEnRuta = await page.evaluate(() => typeof ROUTE_ST !== 'undefined' && ROUTE_ST.some(x => x.k === 'exam'));
     const arcaAntes = await page.evaluate(() => typeof ARCA !== 'undefined' ? ARCA : null);
     const t0 = Date.now();
@@ -239,7 +240,25 @@ for (const juego of juegos) {
         atasco = 0;
         if (await visible('#app .opt')) { await page.locator('#app .opt').first().click(); preguntasEx++; continue; }
         if (await visible('#app #rsig')) { await page.click('#app #rsig'); preguntasEx++; await page.waitForTimeout(200); continue; }
-        if (await visible('#app .pad')) { await page.locator('#app .pad [data-n="1"]').click(); await page.locator('#app .pad #wchk').click(); preguntasEx++; await page.waitForTimeout(250); continue; }
+        if (await visible('#app .pad')) {
+          /* 7-dic (ronda 7 de modalidades, P1): las preguntas con cuenta llevan la cuadrícula, no el papel: la división ya montada
+             y en lo demás «Monta la cuenta» (se monta una de verdad la primera vez) */
+          const eb = await page.evaluate(() => { const b = document.querySelector('#app #eb'); return b ? { cuenta: !!b.querySelector('.cuenta input'), montar: !!b.querySelector('#mt'), papel: !!b.querySelector('canvas') } : null });
+          if (eb) {
+            if (eb.papel) fallo(`[${tag}] Examen: una pregunta con cuenta trae el papel para escribir con el dedo (tiene que ser la cuadrícula)`);
+            else if (!eb.cuenta && !eb.montar) fallo(`[${tag}] Examen: una pregunta con cuenta no trae ni la división montada ni «Monta la cuenta»`);
+            else if (eb.cuenta) exCuenta.div++;
+            else {
+              exCuenta.montar++;
+              if (!exCuenta.montada) {
+                await page.fill('#app #eb #n1', '84'); await page.click('#app #eb [data-op="×"]'); await page.fill('#app #eb #n2', '12'); await page.click('#app #eb #mt');
+                exCuenta.montada = await page.locator('#app #eb .cuenta input').count();
+                if (!exCuenta.montada) fallo(`[${tag}] Examen: «Montar» no monta la cuenta en la cuadrícula`);
+              }
+            }
+          }
+          await page.locator('#app .pad [data-n="1"]').click(); await page.locator('#app .pad #wchk').click(); preguntasEx++; await page.waitForTimeout(250); continue;
+        }
       }
       if (await visible('#again')) { fallo(`[${tag}] La ruta se corta en «${t}»: sale «Repetir» en vez de la siguiente estación`); break; }
       if (++atasco > 60) {
@@ -257,6 +276,11 @@ for (const juego of juegos) {
         const fv = await page.evaluate(() => ({ arca: ARCA, exv: EXV[1], txt: document.querySelector('.routeend')?.innerText || '', otra: !!document.querySelector('#otravuelta'), sube: !!document.querySelector('#rsube') }));
         if (!preguntasEx) fallo(`[${tag}] La ruta termina sin pasar por el examen final (tiene que ser su última estación)`);
         else R.notas.push(`[${tag}] El examen es la última estación de la ruta: ${preguntasEx} preguntas`);
+        if (exCuenta.div || exCuenta.montar) R.notas.push(`[${tag}] Examen: ${exCuenta.div} divisiones ya montadas y ${exCuenta.montar} con «Monta la cuenta» (montada una: ${exCuenta.montada} casillas)`);
+        /* 7-dic (ronda 7, G2): el borrador del motor (la Torre del Jefe lo usa) tiene goma que borra solo por donde pasa y deshacer */
+        const gm = await probarGoma(page);
+        if (gm && gm !== 'ok') fallo(`[${tag}] Borrador: ${gm}`);
+        else if (gm) R.notas.push(`[${tag}] Borrador: el lápiz pinta, la goma borra solo por donde pasa, «Deshacer» lo devuelve y «Borrar todo» lo limpia`);
         if (fv.exv == null) fallo(`[${tag}] La nota del examen de la vuelta 1 no se guarda`);
         if (arcaAntes === false && !fv.arca) fallo(`[${tag}] Terminada la primera vuelta con su examen, el arcade no se abre`);
         if (arcaAntes === true) aviso(`[${tag}] El arcade ya estaba abierto antes de terminar la primera vuelta`);
@@ -497,22 +521,26 @@ for (const M of MENUS_SUITE) {
       if (!K || !K.ruta) continue;
       const gr = {}; est.forEach(x => gr[x.k] = [8]);
       const casos = [['vuelta2', { i: 1, v: 2, hv: [est[0].k], fin: null }], ['acabada', { i: 0, v: 1, hv: [], fin: Date.now() }]];
-      if (g.examen) casos.push(['plan', { i: 0, v: 1, hv: [] }]);
+      if (g.examen) casos.push(['plan', { i: 0, v: 1, hv: [] }], ['noche', { i: 0, v: 1, hv: [] }]);
       for (const [caso, r] of casos) {
         const ctx = await navegador.newContext({ viewport: { width: 1180, height: 820 } });
-        if (caso === 'plan') { const d = new Date(g.examen + 'T10:00:00'); d.setDate(d.getDate() - 4); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); await ctx.clock.setFixedTime(d); }
+        if (caso === 'plan' || caso === 'noche') { const d = new Date(g.examen + 'T10:00:00'); d.setDate(d.getDate() - 4); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
+          /* 7-dic (ronda 7, M1): la víspera de ese día a las 21:30, el plan es el de mañana */
+          if (caso === 'noche') { d.setDate(d.getDate() - 1); d.setHours(21, 30); } await ctx.clock.setFixedTime(d); }
         await ctx.addInitScript(([kc, c, kn, ke, ve, kr, vr]) => { localStorage.setItem('mision_entrada', new Date().toISOString().slice(0, 10)); localStorage.setItem(kc, c); localStorage.setItem(kn, 'Prueba'); localStorage.setItem(ke, ve); localStorage.setItem(kr, vr); },
-          [M.cursoK, M.cursos[0], M.nombre, K.estado, JSON.stringify({ gr: caso === 'plan' ? {} : gr }), K.ruta, JSON.stringify(r)]);
+          [M.cursoK, M.cursos[0], M.nombre, K.estado, JSON.stringify({ gr: caso === 'plan' || caso === 'noche' ? {} : gr }), K.ruta, JSON.stringify(r)]);
         const page = await ctx.newPage(); page.on('pageerror', e => errores.push(e.message));
         await page.goto(BASE + ruta, { waitUntil: 'networkidle' }); await page.click(`.tarj[data-id="${g.id}"]`);
         await page.waitForSelector('.ficha-r', { timeout: 4000 }).catch(() => {});
         const f = await page.evaluate(() => { const r = document.querySelector('.ficha-r'); if (!r) return null; const st = [...r.querySelectorAll('.rst')];
-          return { hechas: st.map((e, n) => e.classList.contains('done') ? n : -1).filter(n => n >= 0), tit: r.querySelector('.tt').textContent, plan: (r.querySelector('.plan-hoy') || {}).textContent || '', boton: (r.querySelector('.bts .btn') || {}).textContent || '', href: (r.querySelector('.bts .btn') || {}).getAttribute?.('href') || '' } });
+          return { manana: typeof esNoche === 'function', saludo: document.getElementById('app')?.innerText || '', hechas: st.map((e, n) => e.classList.contains('done') ? n : -1).filter(n => n >= 0), tit: r.querySelector('.tt').textContent, plan: (r.querySelector('.plan-hoy') || {}).textContent || '', boton: (r.querySelector('.bts .btn') || {}).textContent || '', href: (r.querySelector('.bts .btn') || {}).getAttribute?.('href') || '' } });
         if (!f) R.fallos.push(`[${ruta}] «${g.id}» (${caso}): no sale la ficha`);
         else if (caso === 'vuelta2' && (f.hechas.join() !== '0' || !/vuelta 2/i.test(f.tit) || !f.boton.includes(est[1].n))) R.fallos.push(`[${ruta}] «${g.id}» en la vuelta 2: ilumina ${f.hechas.map(n => n + 1).join(', ') || 'ninguna'} (solo la 1), título «${f.tit.trim()}», botón «${f.boton.trim()}»`);
         else if (caso === 'acabada' && (!/Otra vuelta/.test(f.boton) || !/vuelta=1/.test(f.href))) R.fallos.push(`[${ruta}] «${g.id}» con la vuelta acabada: el botón dice «${f.boton.trim()}» (tiene que ofrecer otra vuelta)`);
         else if (caso === 'plan' && !/📅 Hoy: .*min · faltan \d+ días/.test(f.plan)) R.fallos.push(`[${ruta}] «${g.id}» a 4 días del examen: la ficha no dice el plan de hoy («${f.plan}»)`);
-        else R.notas.push(`[${ruta}] «${g.id}»: ${caso === 'vuelta2' ? 'en la vuelta 2 solo se ilumina lo hecho en ella' : caso === 'acabada' ? 'con la vuelta acabada, «Otra vuelta con cifras nuevas»' : 'a 4 días del examen: ' + f.plan}`);
+        else if (caso === 'noche' && f.manana && (!/📅 Mañana: .*min · faltan \d+ días/.test(f.plan) || !/Mañana (toca|es el examen)/.test(f.saludo))) R.fallos.push(`[${ruta}] «${g.id}» a las 21:30: el plan o el saludo no hablan de mañana («${f.plan}»)`);
+        else if (caso === 'noche' && !f.manana && !/📅 Hoy/.test(f.plan)) R.fallos.push(`[${ruta}] «${g.id}» a las 21:30, con el motor normal: el plan tiene que seguir diciendo «Hoy» («${f.plan}»)`);
+        else R.notas.push(`[${ruta}] «${g.id}»: ${caso === 'noche' ? 'a las 21:30: ' + f.plan : caso === 'vuelta2' ? 'en la vuelta 2 solo se ilumina lo hecho en ella' : caso === 'acabada' ? 'con la vuelta acabada, «Otra vuelta con cifras nuevas»' : 'a 4 días del examen: ' + f.plan}`);
         await ctx.close();
       }
     }
@@ -576,6 +604,36 @@ process.exit(hayFallos ? 1 : 0);
    esa planta) y sube hasta arriba: da la estrella (se quita antes la del Cohete) y guarda el récord. */
 /* ✂️ Tijeras de sílabas (Lengua U3, 24-nov): primer mundo. Un corte mal a propósito (quita una vida y queda para repasar),
    un corte deslizando el dedo, los demás tocando el hueco; en el guardián, una burbuja mal y las demás bien. */
+/* 7-dic: prueba el borrador del motor en la propia página: una raya de lápiz, una pasada de goma en medio, deshacer y borrar todo.
+   Devuelve null si la página no tiene borrador, 'ok' o lo que falla */
+async function probarGoma(page) {
+  return page.evaluate(async () => {
+    if (typeof borrador !== 'function') return null;
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:300px;z-index:9999;background:#fff'; document.body.appendChild(box);
+    borrador(box);
+    if (!box.querySelector('[data-h="goma"]')) { box.remove(); return null; } /* el motor normal, hasta que pase la goma */
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const cv = box.querySelector('canvas'), ctx = cv.getContext('2d'), k = devicePixelRatio || 1, R = cv.getBoundingClientRect();
+    const ev = (t, x, y) => cv.dispatchEvent(new PointerEvent(t, { clientX: R.left + x, clientY: R.top + y, pointerId: 1, bubbles: true }));
+    const a = (x, y) => ctx.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data[3];
+    const pulsa = h => box.querySelector(`[data-h="${h}"]`).click();
+    ev('pointerdown', 20, 60); for (let x = 30; x <= 200; x += 10) ev('pointermove', x, 60); ev('pointerup', 200, 60);
+    const tinta = a(100, 60);
+    pulsa('goma'); ev('pointerdown', 90, 60); ev('pointermove', 110, 60); ev('pointerup', 110, 60);
+    const borrado = a(100, 60), queda = a(170, 60);
+    pulsa('undo'); const vuelve = a(100, 60);
+    pulsa('todo'); const vacio = a(170, 60);
+    box.remove();
+    const mal = [];
+    if (!tinta) mal.push('el lápiz no pinta');
+    if (borrado) mal.push('la goma no borra por donde pasa');
+    if (!queda) mal.push('la goma borra más de lo que toca');
+    if (!vuelve) mal.push('«Deshacer» no devuelve lo borrado');
+    if (vacio) mal.push('«Borrar todo» deja algo');
+    return mal.join('; ') || 'ok';
+  });
+}
+
 async function jugarTijeras(page) {
   await page.waitForSelector('[data-p]', { timeout: 8000 });
   await page.click('[data-p]');
