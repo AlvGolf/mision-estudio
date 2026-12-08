@@ -122,7 +122,7 @@ Semáforo: 🟢 ≥8 · 🟡 5–7,9 · 🔴 <5 · ⚪ sin jugar. "Hoy toca" pro
 
 - Móvil (≤600 px): cabecera corta, misiones en 2 columnas con títulos de sección, nombre y botón uno debajo del otro, ranking en tarjetas (nunca tablas anchas).
 - Tablet (601–1024 px): misiones en 3 columnas.
-- Ordenador: ancho máximo ~820 px, centrado.
+- Ordenador (el padre, 8-dic: tablet y ordenador son lo que más usan los niños): se aprovecha **todo el ancho**, nada de un carril central estrecho. Cada pantalla nueva se piensa primero para 1280–1440 px (la figura o el ejercicio a un lado y la pregunta al otro, rejillas que llenan el ancho), luego tablet y luego móvil. El motor aún tiene `main` a 820 px: cambiarlo para todos los juegos va por `motor-beta/` y su visto bueno.
 - Campos de texto: autocorrect, autocapitalize y spellcheck desactivados; letra ≥16 px.
 - Antes de subir: probar a 390, 820 y 1440 px sin desbordes horizontales, y jugar la ruta entera de forma automática en un navegador real, arrastrando de verdad.
 

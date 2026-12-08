@@ -178,7 +178,7 @@ const ROT = {
   brazo: [['Humerus', () => { const b = mapa.esq_humeroD.userData.bb; return V(b.getCenter(V()).x, b.min.y + (b.max.y - b.min.y) * 0.86, b.min.z - 0.02); }], ['Biceps', null], ['Triceps', null], ['Tendon', null], ['Radius', null], ['Ulna', null]],
 };
 const rotulos = document.getElementById('rotulos2');
-const nuevoRot = (t) => { const el = Object.assign(document.createElement('div'), { className: 'rot', textContent: t }); rotulos.appendChild(el); return el; };
+const nuevoRot = (t) => { const el = Object.assign(document.createElement('div'), { className: 'rot', textContent: t }); el.dataset.n = t; rotulos.appendChild(el); return el; };
 HUESOS.forEach((h) => { h.el = nuevoRot(h[0]); });
 for (const lista of Object.values(ROT)) lista.forEach((r) => { r.el = nuevoRot(r[0]); });
 const ficha = document.getElementById('ficha2'), pasos = document.getElementById('pasos2');
@@ -237,6 +237,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   marcado = hit && huesoDe[hit.object.name] !== undefined ? huesoDe[hit.object.name] : null; marcadoT = performance.now();
 });
 
+/* ---------- en el juego: las piezas que se pueden tocar en cada figura ---------- */
+let filtroRot = null; const marcas = new Map();
+const PZ = {
+  esqueleto: HUESOS.map((h) => ({ n: h[0], mallas: () => h[1].map((x) => mapa[x]) })),
+  brazo: [['Humerus', ['esq_humeroD']], ['Radius', ['esq_radioD']], ['Ulna', ['esq_cubitoD']], ['Biceps', ['mus_biceps']], ['Triceps', ['mus_triceps']], ['Tendon', ['mus_tendon']]].map(([n, l]) => ({ n, mallas: () => l.map((x) => mapa[x]) })),
+  flexible: [{ n: 'Cartilage', mallas: () => ['art_cartFemur', 'art_cartTibia', 'art_cartRotula'].map((x) => mapa[x]) }, { n: 'Joint capsule', mallas: () => [mapa.art_capsula] },
+    { n: 'Ligaments (bone to bone)', mallas: () => ligGrupo.children.filter((l) => l.visible) }],
+  semi: [{ n: 'Vertebrae', mallas: () => lumbar.map((x) => mapa[x]) }, { n: 'Flexible disc', mallas: () => discosL.map((x) => mapa[x]) }],
+  fija: [{ n: 'Skull bones', mallas: () => craneo.map((x) => mapa[x]) }],
+};
+const enciende = (n, c) => { const p = (PZ[modo] || []).find((x) => x.n === n); if (!p) return; p.mallas().forEach((m) => { m.material.emissive.setHex(c || 0); m.material.emissiveIntensity = c ? 0.5 : 0; }); };
+
 /* ---------- cada fotograma ---------- */
 function resize() { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 600 ? 42 : 32; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(caja); resize();
@@ -257,7 +269,7 @@ function frame(t) {
   abiertoB += (metaB - abiertoB) * (1 - Math.exp(-dt * 1.9)); const kB = suave(lim(abiertoB));
   const k = suave(lim(abierto)), dk = k - antesK; antesK = k;
   const w = caja.clientWidth, h = caja.clientHeight, mx = Math.min(130, w / 4);
-  const pon = (el, v, ver) => { tmp.copy(mundo(v)).project(camera); el.style.left = Math.min(w - mx, Math.max(mx, (tmp.x + 1) / 2 * w)) + 'px'; el.style.top = ((1 - tmp.y) / 2 * h - 6) + 'px'; el.classList.toggle('ver', ver && tmp.z < 1); };
+  const pon = (el, v, ver) => { tmp.copy(mundo(v)).project(camera); el.style.left = Math.min(w - mx, Math.max(mx, (tmp.x + 1) / 2 * w)) + 'px'; el.style.top = ((1 - tmp.y) / 2 * h - 6) + 'px'; el.classList.toggle('ver', (filtroRot ? filtroRot.has(el.dataset.n) : ver) && tmp.z < 1); };
   let texto = '';
 
   if (modo === 'esqueleto') {
@@ -350,6 +362,8 @@ function frame(t) {
   // los rótulos que no son de este modo, fuera
   if (modo !== 'esqueleto') HUESOS.forEach((hs) => hs.el.classList.remove('ver'));
   for (const [m, lista] of Object.entries(ROT)) if (m !== modo) lista.forEach((r) => r.el.classList.remove('ver'));
+  // en el juego: solo los rótulos que se piden y las piezas encendidas
+  for (const [n, c] of marcas) enciende(n, c);
   if (ficha.textContent !== texto) ficha.textContent = texto;
   if (viaje) { const f = Math.min(1, (t - viaje.ini) / viaje.ms), s = suave(f); camera.position.lerpVectors(viaje.p0, viaje.p1, s); controls.target.lerpVectors(viaje.t0, viaje.t1, s); if (f >= 1) viaje = null; }
   controls.update();
@@ -359,3 +373,45 @@ ponModo(caja.dataset.modo || 'esqueleto');
 requestAnimationFrame(frame);
 window.addEventListener('cuerpo:modo', (e) => ponModo(e.detail));
 window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abiertoB: () => abiertoB, para: () => { auto = false; }, actual: () => modo, abierto: () => abierto };
+
+/* ---------- el juego: la figura que pide el ejercicio, ya colocada, y una API para mirar, tocar la pieza y ordenar ---------- */
+{
+  const P = new URLSearchParams(location.search), FIG = P.get('fig'), USO = P.get('modo');
+  if (FIG && MODOS[FIG]) { ponModo(FIG); auto = USO !== 'rotula' && !quieto; }
+  const piezasJ = () => PZ[modo] || [];
+  const centroP = (p) => { const b = new THREE.Box3(); p.mallas().forEach((m) => { m.updateWorldMatrix(true, false); b.expandByObject(m); }); const v = b.getCenter(V()).project(camera);
+    return { x: (v.x + 1) / 2 * caja.clientWidth, y: (1 - v.y) / 2 * caja.clientHeight }; };
+  const dueño = (o) => piezasJ().find((p) => p.mallas().includes(o));
+  const rayo = (x, y) => { const W = caja.clientWidth, H = caja.clientHeight; ptr.set(x / W * 2 - 1, -(y / H) * 2 + 1); ray.setFromCamera(ptr, camera);
+    const todas = piezasJ().flatMap((p) => p.mallas()).filter((m) => m.visible), vis = MODOS[modo].piezas.map((n) => mapa[n]).filter((m) => m.visible);
+    const h = ray.intersectObjects([...new Set([...todas, ...vis])], false)[0]; return h ? dueño(h.object) || 'otro' : null; };
+  let bajoJ = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { bajoJ = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    const api = window.__cuerpo; if (!FIG || !api.onToca || !bajoJ || Math.hypot(e.clientX - bajoJ[0], e.clientY - bajoJ[1]) > 8) return;
+    const r = renderer.domElement.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let p = rayo(x, y);
+    const cerca = new Set(); for (const d of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) { const o = rayo(x + d[0], y + d[1]); if (o && o !== 'otro') cerca.add(o.n); }
+    if (p === 'otro') { api.onToca(null, null, [...cerca]); return; } // un hueso que no es de la lista (la tibia, una costilla de la mano…)
+    if (!p) { let d0 = 46; for (const q of piezasJ()) { const c = centroP(q), d = Math.hypot(c.x - x, c.y - y); if (d < d0) { d0 = d; p = q; } } }
+    if (p) api.onToca(p.n, p.n, [...cerca]);
+  });
+  Object.assign(window.__cuerpo, {
+    listo: true,
+    piezas: () => piezasJ().map((p) => ({ n: p.n, nombre: p.n })),
+    rotulos: (lista) => { filtroRot = lista ? new Set(lista) : null; },
+    marca: (n, c) => { if (c) marcas.set(n, c); else { marcas.delete(n); enciende(n, 0); } },
+    // un punto de la pieza que se ve (el primero que da el rayo), para tocarla de verdad en las pruebas
+    pos: (n) => { const p = piezasJ().find((q) => q.n === n); if (!p) return null; raiz.updateMatrixWorld(true);
+      const W = caja.clientWidth, H = caja.clientHeight, cand = [centroP(p)], v = V();
+      p.mallas().forEach((o) => { const a = o.geometry.attributes.position, paso = Math.max(1, Math.floor(a.count / 150));
+        for (let i = 0; i < a.count; i += paso) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).project(camera); cand.push({ x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }); } });
+      for (const r of [3, 1.5, 0]) for (const c of cand) { if (c.x < 6 || c.y < 6 || c.x > W - 6 || c.y > H - 6) continue;
+        if ([[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => rayo(c.x + dx, c.y + dy) === p)) return { x: Math.round(c.x), y: Math.round(c.y) }; }
+      return cand[0]; },
+    onToca: null,
+  });
+}
+
+/* al cerrar la figura (el juego la quita al pasar de ejercicio), se suelta la memoria de la tarjeta gráfica: si no, tras muchos ejercicios la página se cae */
+addEventListener('pagehide', () => { try { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* nada */ } });

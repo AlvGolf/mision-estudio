@@ -302,6 +302,10 @@ function enfoca(k) {
   vuela(c.clone().add(E.dir.clone().normalize().multiplyScalar(d)), c);
 }
 
+/* ---------- en el juego (juego.html?org=…&modo=…): rótulos que se filtran y piezas que se encienden ---------- */
+let filtroRot = null; const marcas = new Map();
+const brilla = (n, c) => { const p = piezas.find((x) => x.n === n); if (!p) return; p.m.traverse((o) => { if (o.material && o.material.emissive) { o.material.emissive.setHex(c || 0); o.material.emissiveIntensity = c ? 0.55 : 0; } }); };
+
 /* ---------- estados ---------- */
 let nivel = 'cabeza', abiertoC = 0, metaC = 0, abiertoO = 0, metaO = 0, auto = !quieto, t0 = performance.now(), fase = 0;
 const btnArmar = document.getElementById('armar'), btnPausa = document.getElementById('pausa'), btnVolver = document.getElementById('volver'), miga = document.getElementById('miga');
@@ -373,9 +377,65 @@ function frame(t) {
   const w = caja.clientWidth, h = caja.clientHeight, mx = Math.min(140, w / 4);
   const pon = (el, v, ver) => { tmp.copy(v).project(camera); el.style.left = Math.min(w - mx, Math.max(mx, (tmp.x + 1) / 2 * w)) + 'px'; el.style.top = ((1 - tmp.y) / 2 * h - 6) + 'px'; el.classList.toggle('ver', ver && tmp.z < 1); };
   for (const [k, o] of Object.entries(ORGANOS)) { tmp.copy(o.c).add(grupos[k].position); tmp.y += o.r * 0.9; pon(o.el, mundo(tmp), nivel === 'cabeza' && kc > 0.9); }
-  for (const p of piezas) if (p.el) { tmp.copy(p.m.userData.cRot || p.m.userData.c).add(p.m.position).add(grupos[p.org].position); pon(p.el, mundo(tmp), p.org === nivel && ko > 0.85); }
+  for (const p of piezas) if (p.el) { tmp.copy(p.m.userData.cRot || p.m.userData.c).add(p.m.position).add(grupos[p.org].position); pon(p.el, mundo(tmp), p.org === nivel && ko > 0.85 && (!filtroRot || filtroRot.has(p.n))); }
   tmp.copy(cerebroD.userData.c).add(grupos.cabeza.position).add(V(0, 0.035, 0)); pon(cerebroRot, mundo(tmp), enNariz && ko > 0.85);
+  for (const [n, c] of marcas) brilla(n, c);
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
 window.__cabeza = { para: () => { auto = false; }, meta, entra, nivel: () => nivel, abierto: () => [abiertoC, abiertoO], volver: () => btnVolver.onclick() };
+
+/* ---------- el juego: el órgano ya abierto, sin la cabeza, y una API para los ejercicios (mirar, tocar la pieza, ordenar) ---------- */
+{
+  const P = new URLSearchParams(location.search), ORG = P.get('org'), MODO = P.get('modo');
+  // en el juego, el ojo se mira de lado: así sus capas desarmadas quedan en fila y se pueden tocar todas (en el artefacto sigue igual)
+  if (ORG === 'ojo') ENCUADRE.ojo = { dir: V(1, 0.16, 0.12), d: 19 };
+  if (ORG === 'tacto') ENCUADRE.tacto = { dir: V(0.1, 0.32, 1), d: 10 }; // la piel, más cerca: los receptores son finos
+  if (ORG && ORGANOS[ORG]) {
+    metaC = abiertoC = 1; fase = 1; nivel = ORG; auto = MODO === 'mira'; t0 = performance.now();
+    miga.innerHTML = `<b>${ORGANOS[ORG].n}</b>`; btnVolver.hidden = true;
+    enfoca(ORG); if (viaje) viaje.ms = 1;
+    metaO = abiertoO = MODO === 'mira' ? 0 : 1; btnArmar.textContent = metaO ? 'Montar' : 'Desarmar';
+  }
+  const deOrg = () => piezas.filter((p) => p.org === nivel && p.nombre);
+  // tocar: la pieza bajo el dedo; si no hay ninguna justo ahí, la más cercana en pantalla (las piezas pequeñas del oído)
+  const enPantalla = (p) => { tmp.copy(p.m.userData.cRot || p.m.userData.c).add(p.m.position).add(grupos[p.org].position); const v = mundo(tmp).project(camera);
+    return { x: (v.x + 1) / 2 * caja.clientWidth, y: (1 - v.y) / 2 * caja.clientHeight }; };
+  const dueño = (o) => deOrg().find((p) => { let x = o; while (x) { if (x === p.m) return true; x = x.parent; } return false; });
+  let bajoJ = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { bajoJ = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    const api = window.__cabeza; if (!ORG || !api.onToca || !bajoJ || Math.hypot(e.clientX - bajoJ[0], e.clientY - bajoJ[1]) > 8) return;
+    const r = renderer.domElement.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    ptr.set((x / r.width) * 2 - 1, -(y / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
+    const hits = ray.intersectObjects(deOrg().map((q) => q.m), true).map((h) => dueño(h.object)).filter(Boolean);
+    let p = hits[0] || null;
+    if (!p) { let d0 = 46; for (const q of deOrg()) { const s = enPantalla(q), d = Math.hypot(s.x - x, s.y - y); if (d < d0) { d0 = d; p = q; } } }
+    // «cerca»: lo que hay bajo el dedo aunque esté detrás, y lo que está a pocos píxeles (las piezas finas, en una pantalla pequeña)
+    const cerca = new Set(hits.map((q) => q.n));
+    for (const d of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) { ptr.set(((x + d[0]) / r.width) * 2 - 1, -((y + d[1]) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
+      const h = ray.intersectObjects(deOrg().map((q) => q.m), true)[0]; const o = h && dueño(h.object); if (o) cerca.add(o.n); }
+    if (p) api.onToca(p.n, p.nombre, [...cerca]);
+  });
+  Object.assign(window.__cabeza, {
+    listo: true,
+    piezas: () => deOrg().map((p) => ({ n: p.n, nombre: p.nombre })),
+    rotulos: (lista) => { filtroRot = lista ? new Set(lista) : null; },
+    marca: (n, c) => { if (c) marcas.set(n, c); else { marcas.delete(n); brilla(n, 0); } },
+    // un punto de la pieza que se ve (el primero que da el rayo), para tocarla de verdad en las pruebas
+    pos: (n) => { const p = deOrg().find((q) => q.n === n); if (!p) return null; raiz.updateMatrixWorld(true);
+      const W = caja.clientWidth, H = caja.clientHeight, cand = [enPantalla(p)], v = new THREE.Vector3();
+      p.m.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.position, paso = Math.max(1, Math.floor(a.count / 120));
+        if (o.isInstancedMesh) { const M = new THREE.Matrix4(), k = Math.max(1, Math.floor(o.count / 60)); for (let i = 0; i < o.count; i += k) { o.getMatrixAt(i, M); v.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld).project(camera); cand.push({ x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }); } return; }
+        for (let i = 0; i < a.count; i += paso) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).project(camera); cand.push({ x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }); } });
+      const da = (x, y) => { ptr.set(x / W * 2 - 1, -(y / H) * 2 + 1); ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(deOrg().map((q) => q.m), true)[0]; return h && dueño(h.object) === p; };
+      // bien dentro de la pieza: también aciertan los puntos de alrededor (un clic redondea al píxel)
+      for (const r of [3, 1.5, 0]) for (const c of cand) { if (c.x < 6 || c.y < 6 || c.x > W - 6 || c.y > H - 6) continue;
+        if (da(c.x, c.y) && da(c.x + r, c.y) && da(c.x - r, c.y) && da(c.x, c.y + r) && da(c.x, c.y - r)) return { x: Math.round(c.x), y: Math.round(c.y) }; }
+      return cand[0]; },
+    onToca: null,
+  });
+}
+
+/* al cerrar la figura (el juego la quita al pasar de ejercicio), se suelta la memoria de la tarjeta gráfica: si no, tras muchos ejercicios la página se cae */
+addEventListener('pagehide', () => { try { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* nada */ } });

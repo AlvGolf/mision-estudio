@@ -1573,6 +1573,39 @@ async function jugarPaso(page, S, mal, tag, t, { fallo, aviso }) {
       } else fallo(`[${tag}] «${t}»: modo de las personas desconocido (${S.modo})`);
       break;
     }
+    /* 🔬 Ciencias de 5º (8-dic, formatos propios en JUEGO.pasos): la figura 3D (mirar y rotular) y ordenar un camino.
+       Rotular: clic de verdad sobre la pieza, en el punto que la propia figura dice que se ve (api.pos); la primera, mal a propósito */
+    case 'fig': {
+      const fbTxt = async () => (await page.locator('#fb').innerText().catch(() => ''));
+      if (S.modo === 'mira') { await st.locator('#fok').click(); if (!await page.locator('#nx .btn').count()) fallo(`[${tag}] «${t}»: tras mirar la figura no sale «Siguiente»`); break; }
+      const listo = await page.waitForFunction(() => window._S && window._S.listo, null, { timeout: 60000 }).then(() => true).catch(() => false);
+      if (!listo) { fallo(`[${tag}] «${t}»: la figura 3D no carga (rotular)`); break; }
+      for (const [i, [n]] of S.pide.entries()) {
+        await st.locator('iframe').scrollIntoViewIfNeeded(); const marco = await st.locator('iframe').boundingBox(); // se mide cada vez: en el móvil la página se mueve
+        const otro = mal && i === 0 ? (S.pide[1] || S.pide[0])[0] : n;
+        const xy = await page.evaluate((nn) => { const w = document.querySelector('#stage iframe').contentWindow; return (w.__cabeza || w.__cuerpo).pos(nn); }, otro);
+        if (!xy) { fallo(`[${tag}] «${t}»: la figura no tiene la pieza «${otro}»`); break; }
+        await page.mouse.click(marco.x + xy.x, marco.y + xy.y);
+        const r = await page.waitForFunction((k) => document.querySelectorAll('.fg-puntos span')[k]?.classList.contains('ok') || document.querySelectorAll('.fg-puntos span')[k]?.classList.contains('bad'), i, { timeout: 4000 })
+          .then(() => page.evaluate((k) => document.querySelectorAll('.fg-puntos span')[k].className, i)).catch(() => 'nada');
+        if (r === 'nada') { fallo(`[${tag}] «${t}»: tocar «${S.pide[i][1]}» en la figura no hace nada`); return; }
+        if (otro === n && r !== 'ok') fallo(`[${tag}] «${t}»: tocar «${S.pide[i][1]}» donde se ve lo da por mal`);
+        if (otro !== n && r === 'ok') fallo(`[${tag}] «${t}»: tocar otra pieza cuando piden «${S.pide[i][1]}» lo da por bueno`);
+        await page.waitForTimeout(otro === n ? 800 : 1600);
+      }
+      await page.locator('#nx .btn').waitFor({ timeout: 4000 }).catch(() => fallo(`[${tag}] «${t}»: al rotular todas las piezas no se acaba`));
+      if (!mal && !/primera/.test(await fbTxt())) fallo(`[${tag}] «${t}»: rotular todo bien no sale bien`);
+      break;
+    }
+    case 'orden': {
+      const fbTxt = async () => (await page.locator('#fb').innerText().catch(() => ''));
+      const orden = S.items.map((_, k) => k); if (mal) orden.reverse();
+      for (const k of orden) await st.locator(`#fosrc .chip[data-k="${k}"]`).click();
+      await st.locator('#fchk').click();
+      if (!mal && !/En orden/.test(await fbTxt())) fallo(`[${tag}] «${t}»: ordenar bien «${S.items.join(' → ')}» sale mal`);
+      if (mal && /En orden/.test(await fbTxt())) fallo(`[${tag}] «${t}»: el orden al revés sale bien`);
+      break;
+    }
     default:
       fallo(`[${tag}] «${t}»: formato de ejercicio desconocido para el verificador (${S.t})`);
   }
