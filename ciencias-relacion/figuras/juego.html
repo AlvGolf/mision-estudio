@@ -34,6 +34,7 @@ html,body{height:100%;background:transparent;font-family:'Fredoka',system-ui,san
 .btn{font:600 15px 'Fredoka',sans-serif;min-height:44px;padding:8px 13px;border-radius:12px;border:1px solid #0000001f;background:#fffffff2;color:#1d1b19;cursor:pointer}
 .btn.prin{background:#1d1b19;color:#fff}
 .btn[hidden]{display:none}
+body.explora #pausa,body.explora #pausa2{display:none !important} /* al explorar no se mueve sola: sin «Pausa» */
 body.quieto .barra .btn:not(#centrar):not(#centrar2):not(#mover2),body.quieto .ficha,body.quieto .pasos{display:none !important}
 </style>
 </head>
@@ -42,7 +43,8 @@ body.quieto .barra .btn:not(#centrar):not(#centrar2):not(#mover2),body.quieto .f
 <script type="module">
 const P = new URLSearchParams(location.search), fig = P.get('fig') || 'cabeza', modo = P.get('modo') || 'mira';
 // al tocar y al ordenar solo queda «Centrar»: nada de textos que den la respuesta
-if (modo !== 'mira') document.body.classList.add('quieto');
+if (modo !== 'mira' && modo !== 'explora') document.body.classList.add('quieto'); // al explorar, con todos sus botones
+if (modo === 'explora') document.body.classList.add('explora');
 if (fig === 'cabeza') {
   document.body.insertAdjacentHTML('afterbegin', `<div class="estudio" id="estudio" data-modelo="cabeza.glb">
     <div class="cargando" id="cargando">Cargando…</div><div class="rotulos" id="rotulos"></div><div class="miga" id="miga"></div>

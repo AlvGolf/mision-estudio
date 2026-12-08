@@ -458,7 +458,7 @@ window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abi
 /* ---------- el juego: la figura que pide el ejercicio, ya colocada, y una API para mirar, tocar la pieza y ordenar ---------- */
 {
   const P = new URLSearchParams(location.search), FIG = P.get('fig'), USO = P.get('modo');
-  if (FIG && MODOS[FIG]) { ponModo(FIG); auto = USO !== 'rotula' && !quieto; }
+  if (FIG && MODOS[FIG]) { ponModo(FIG); auto = USO !== 'rotula' && USO !== 'explora' && !quieto; } // al explorar no se mueve sola: lo hace el niño
   // «✋ Mover», de momento solo en la beta (?mover=1) y en el esqueleto
   if (btnMover) btnMover.hidden = !(FIG === 'esqueleto' && P.get('mover'));
   const piezasJ = () => PZ[modo] || [];
