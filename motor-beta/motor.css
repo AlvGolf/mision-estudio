@@ -671,3 +671,66 @@ html[data-fam=D] .entrada-m span{color:#6a6a78;border-color:#c9c9d4}
 .rlj-carta span{overflow-wrap:anywhere;text-align:center}.rlj-carta .n{font-size:22px;color:var(--gold);min-height:26px}
 .rlj-elige .rlj.chico{max-width:150px}
 .rlj-carta.ok{border-color:var(--yes)}.rlj-carta.bad{border-color:var(--no);animation:sh .35s}
+
+/* ================== DISEÑO FINO DE 5º (8-dic, «Rediseño de Misión Estudio V2», ronda 8: A3 · Luz que flota) ==================
+   Solo lo usa el juego que lo pide con JUEGO.tema='fino' (de momento, Ciencias). La paleta cambia con la hora:
+   E1 Champagne Gold (mañana), E2 Arctic Ice (tarde), E3 Midnight Emerald (noche) y E4 Teal Ocean (para variar, JUEGO.variante).
+   --ac es el toque de otra paleta; cada bloque trae su color (--k, de JUEGO.colores). Letra: Outfit y Manrope. */
+html[data-estilo=E1]{--g0:#3B2410;--g1:#6E4518;--g2:#B57B2C;--g3:#E8B04A;--g4:#FFD987;--g5:#FFF6DC;--ac:#A9E4F7}
+html[data-estilo=E2]{--g0:#0B2A3D;--g1:#104E6F;--g2:#1E7EA0;--g3:#4DB6D6;--g4:#A9E4F7;--g5:#E6F8FF;--ac:#F2D7A4}
+html[data-estilo=E3]{--g0:#071D16;--g1:#0E3B2E;--g2:#174D38;--g3:#2E7D5B;--g4:#5EBE97;--g5:#D6F7E8;--ac:#F2D7A4}
+html[data-estilo=E4]{--g0:#062C30;--g1:#0B6B6E;--g2:#0FA3A8;--g3:#2ED4C7;--g4:#82ECE4;--g5:#D9FAF6;--ac:#F2D7A4}
+html[data-fam=E]{--fondo:color-mix(in srgb,var(--g0) 84%,#000);
+  --page:radial-gradient(45% 32% at 10% 6%,color-mix(in srgb,var(--g4) 20%,transparent),transparent 70%),radial-gradient(50% 36% at 92% 80%,color-mix(in srgb,var(--g3) 28%,transparent),transparent 70%),var(--fondo);
+  --card:color-mix(in srgb,var(--g1) 52%,var(--g0));--card2:color-mix(in srgb,var(--g1) 72%,var(--g0));
+  --sunk:color-mix(in srgb,var(--g0) 72%,#000);--sunk2:color-mix(in srgb,var(--g0) 72%,#000);
+  --cline:color-mix(in srgb,var(--g4) 22%,transparent);--line:color-mix(in srgb,var(--g4) 32%,transparent);--line2:color-mix(in srgb,var(--g4) 46%,transparent);
+  --txt:color-mix(in srgb,var(--g5) 92%,#fff);--mut:color-mix(in srgb,var(--g5) 64%,var(--g3));
+  --acc:var(--g4);--acctxt:color-mix(in srgb,var(--g0) 82%,#000);--gold:var(--ac);--yes:#5fd39a;--no:#ff7b7b;
+  --hdr:color-mix(in srgb,var(--g0) 86%,transparent);--hdrline:color-mix(in srgb,var(--g4) 18%,transparent);
+  --ft:'Outfit',system-ui,sans-serif;--fb:'Manrope',system-ui,sans-serif;--bw:1px;
+  --sh:0 26px 50px -30px color-mix(in srgb,var(--g3) 85%,transparent);
+  --bub:color-mix(in srgb,var(--g1) 66%,var(--g0));--bubtxt:var(--txt)}
+html[data-fam=E] body{background-attachment:fixed}
+html[data-fam=E] h1,html[data-fam=E] h2,html[data-fam=E] h3,html[data-fam=E] .q{letter-spacing:-.02em;font-weight:700}
+html[data-fam=E] .box{border-radius:30px;background:linear-gradient(180deg,color-mix(in srgb,var(--g1) 52%,var(--g0)),color-mix(in srgb,var(--g0) 84%,#000))}
+/* las misiones: tarjetas muy redondas que flotan, con el color de su bloque arriba */
+html[data-fam=E] .mission{border-radius:26px;background:linear-gradient(180deg,color-mix(in srgb,var(--g1) 58%,var(--g0)),color-mix(in srgb,var(--g0) 86%,#000));
+  box-shadow:inset 0 2px 0 color-mix(in srgb,var(--k,var(--g4)) 75%,transparent),var(--sh)}
+html[data-fam=E] .mission:hover{border-color:var(--k,var(--g4))}
+html[data-fam=E] .mission .ic{font-size:0;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--k,var(--g4)) 15%,transparent)}
+html[data-fam=E] .ic svg,html[data-fam=E] .sect svg{width:24px;height:24px;fill:none;stroke:var(--k,var(--g4));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-fam=E] .mission h3{font-size:18px;margin-top:10px}
+html[data-fam=E] .mission .stars{color:var(--k,var(--ac))!important}
+html[data-fam=E] .sect{font:600 12px var(--fb);letter-spacing:.3em;text-transform:uppercase;color:var(--g4);margin-top:18px}
+/* botones en píldora con degradado y brillo; la ruta mezcla la paleta con el toque de otra */
+html[data-fam=E] .routebtn{border-radius:999px;background:linear-gradient(100deg,var(--g4),var(--g3) 55%,color-mix(in srgb,var(--ac) 70%,var(--g3)));color:var(--acctxt);
+  border:1px solid #ffffff26;box-shadow:inset 0 1px 0 #ffffff45,0 16px 36px -16px var(--g3)}
+html[data-fam=E] .routebtn small{color:color-mix(in srgb,var(--acctxt) 75%,transparent)}
+html[data-fam=E] .btn{border-radius:999px;background:linear-gradient(180deg,var(--g4),var(--g3));color:var(--acctxt);box-shadow:inset 0 1px 0 #ffffff45,0 12px 28px -14px var(--g3)}
+html[data-fam=E] .btn.sec{background:color-mix(in srgb,var(--g1) 58%,var(--g0));color:var(--txt);border:1px solid var(--line);box-shadow:none}
+html[data-fam=E] .opt{border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--g1) 46%,var(--g0));padding:14px 22px}
+html[data-fam=E] .opt:hover{border-color:var(--g4)}
+html[data-fam=E] .opt.ok{background:linear-gradient(180deg,#86e6b6,#2e9e6a);color:#04140c;border-color:transparent}
+html[data-fam=E] .opt.bad{background:linear-gradient(180deg,#ffa3a3,#d64545);color:#2a0606;border-color:transparent}
+html[data-fam=E] .chip{border-radius:999px;background:linear-gradient(180deg,var(--g5),var(--g4));color:var(--acctxt)}
+html[data-fam=E] .tab{border-width:1px}
+html[data-fam=E] .pill{background:color-mix(in srgb,var(--g1) 55%,transparent);border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);color:var(--ac)}
+html[data-fam=E] .bar{height:8px}
+html[data-fam=E] .bar>div{background:linear-gradient(90deg,var(--g3),var(--g4),var(--ac))}
+html[data-fam=E] input.typ,html[data-fam=E] textarea.typ{border-width:1px;border-radius:16px}
+html[data-fam=E] .bocadillo{border-radius:18px 18px 18px 6px;font-weight:600}
+html[data-fam=E] .guia svg.fina{width:44px}
+/* celebraciones sobrias: chispas de luz en vez de emojis */
+html[data-fam=E] .conf{font-size:0!important;width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+html[data-fam=E] .conf:nth-of-type(3n){background:var(--g4);box-shadow:0 0 12px var(--g4)}
+html[data-fam=E] .conf:nth-of-type(3n+1){width:4px;height:4px}
+/* iconos de línea del diseño fino (el juego los da con la clase li y el color de su bloque) */
+html[data-fam=E] svg.lic{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-fam=E] .mission .ic svg.lic{width:24px;height:24px}
+html[data-fam=E] .rdot{border-width:1px;background:color-mix(in srgb,var(--g1) 45%,var(--g0))}
+html[data-fam=E] .rdot svg.lic{width:20px;height:20px}
+html[data-fam=E] .rst.done .rdot{background:color-mix(in srgb,var(--g4) 28%,var(--g1));border-color:var(--g4)}
+html[data-fam=E] .rst.now .rdot{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 25%,transparent),0 0 16px color-mix(in srgb,var(--ac) 55%,transparent)}
+html[data-fam=E] .portada-t{font-family:var(--ft);font-weight:700;letter-spacing:-.02em}
+@media (max-width:600px){html[data-fam=E] .portada-t{font-size:26px;line-height:1.1}}

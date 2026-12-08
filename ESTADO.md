@@ -98,6 +98,8 @@ Un mensaje de voz pidió un «reto»: le pones la fecha del examen y el juego re
 
 ## Pendiente del padre
 
+- **Diseño fino de 5º: probar la beta de Ciencias** (https://alvgolf.github.io/mision-estudio/ciencias-relacion-beta/; `?hora=9`, `17` o `22` para ver cada paleta). Elegido el 8-dic en «Rediseño de Misión Estudio V2» (ronda 8): paletas por hora (mañana Champagne Gold, tarde Arctic Ice, noche Midnight Emerald; Teal Ocean para variar), acabado A3 «Luz que flota» (Outfit y Manrope, tarjetas que flotan, píldoras con brillo), un color por bloque con iconos de línea y el guía P1. En `motor-beta/` como familia de estilos E, solo para el juego que pide `JUEGO.tema='fino'`; los juegos anteriores no cambian. Queda con el aspecto antiguo, para una segunda vuelta: los emojis de dentro del motor (boletín, ranking, «Hoy toca») y el arcade. Al aprobarlo: el motor-beta pasa a `motor/` y el bloque del tema de la beta, a `ciencias-relacion/index.html`.
+
 - **Motor común, ancho del ordenador:** el padre pidió (8-dic) que en el ordenador se use todo el ancho en todos los juegos. En Ciencias ya está; para los demás hay que cambiar el motor: diseñarlo en un artefacto y que lo apruebe.
 - **Mates U3: la nota del cole (un 8)** se apunta en la tablet del niño (Mates U3 → boletín → «Apuntarla»): se guarda en el aparato, no en el repositorio.
 
