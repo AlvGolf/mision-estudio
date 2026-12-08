@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Misión Ciencias · The Interaction Function</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../motor/motor.css?v=35">
+<link rel="stylesheet" href="../motor/motor.css?v=38">
 <style>
 /* Ciencias de 5º: en el ordenador se usa todo el ancho (el padre, 8-dic: tablet y ordenador son lo que más usan).
    Los ejercicios sobre la figura 3D van con la figura a un lado y la pregunta al otro; en tablet vertical y móvil, una encima de otra. */
@@ -294,8 +294,14 @@ const JUEGO={
  },
 };
 </script>
+<script>
+/* ===== Diseño fino de 5º (8-dic, «Rediseño de Misión Estudio V2», ronda 8): paletas por hora, acabado A3 «Luz que flota» y el guía P1.
+   El motor lo pone con JUEGO.tema='fino'. Cada bloque trae su color (JUEGO.colores). Los emojis se quedan todos (el padre: «no quites ninguno») */
+JUEGO.tema='fino';
+JUEGO.colores={inter:'#F2D7A4',ojo:'#A9E4F7',oido:'#82ECE4',nariz:'#FFB38A',lengua:'#FF9EB5',piel:'#F7C873',hueso:'#EDE6FF',musc:'#FF8A7A',habito:'#9BE38A',explora:'#C3A6FF',exam:'#FFD987',arcade:'#7FD4FF'};
+</script>
 <script src="explora.js?v=1"></script>
-<script src="../motor/piel.js?v=35"></script>
-<script src="../motor/motor.js?v=36"></script>
+<script src="../motor/piel.js?v=38"></script>
+<script src="../motor/motor.js?v=38"></script>
 </body>
 </html>

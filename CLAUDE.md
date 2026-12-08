@@ -118,6 +118,15 @@ Semáforo: 🟢 ≥8 · 🟡 5–7,9 · 🔴 <5 · ⚪ sin jugar. "Hoy toca" pro
 - Estilo para 10 años, nada infantil: tarjetas oscuras con borde y brillo por modo, etiqueta "MODO 01…04".
 - El arcade de Inglés no se cambia hasta que el padre lo pida.
 
+## Diseño de 5º: el fino (desde el 8-dic)
+
+- El padre: el diseño de 5º era «demasiado infantil». Desde Ciencias, **los juegos nuevos de 5º** llevan el diseño fino; los anteriores (Inglés U2, Mates U3, Lengua U3) se quedan como están. Se eligió en «Rediseño de Misión Estudio V2» (ronda 8).
+- Se activa con `JUEGO.tema='fino'` (familia de estilos E del motor). La paleta cambia con la hora: mañana Champagne Gold, tarde Arctic Ice, noche Midnight Emerald; con `JUEGO.variante`, la tarde es Teal Ocean (para que dos juegos seguidos no se vean iguales).
+- Acabado A3 «Luz que flota»: letra Outfit y Manrope, manchas de luz al fondo, tarjetas muy redondas que flotan y botones en píldora con brillo.
+- Cada bloque, su color (`JUEGO.colores`), en su tarjeta y su barra. El guía es un chico o una chica de 10-11 años (P1).
+- **Los emojis se quedan todos** (el padre: «no quites ninguno»): en misiones, secciones, ruta, cabecera y confeti.
+- El arcade de cada juego sigue con su propio aspecto.
+
 ## Adaptado a ordenador, tablet y móvil (obligatorio)
 
 - Móvil (≤600 px): cabecera corta, misiones en 2 columnas con títulos de sección, nombre y botón uno debajo del otro, ranking en tarjetas (nunca tablas anchas).

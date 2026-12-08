@@ -675,7 +675,8 @@ html[data-fam=D] .entrada-m span{color:#6a6a78;border-color:#c9c9d4}
 /* ================== DISEÑO FINO DE 5º (8-dic, «Rediseño de Misión Estudio V2», ronda 8: A3 · Luz que flota) ==================
    Solo lo usa el juego que lo pide con JUEGO.tema='fino' (de momento, Ciencias). La paleta cambia con la hora:
    E1 Champagne Gold (mañana), E2 Arctic Ice (tarde), E3 Midnight Emerald (noche) y E4 Teal Ocean (para variar, JUEGO.variante).
-   --ac es el toque de otra paleta; cada bloque trae su color (--k, de JUEGO.colores). Letra: Outfit y Manrope. */
+   --ac es el toque de otra paleta; cada bloque trae su color (--k, de JUEGO.colores). Letra: Outfit y Manrope.
+   Los emojis se quedan todos, como en los demás juegos (el padre, 8-dic: «no quites ninguno»). */
 html[data-estilo=E1]{--g0:#3B2410;--g1:#6E4518;--g2:#B57B2C;--g3:#E8B04A;--g4:#FFD987;--g5:#FFF6DC;--ac:#A9E4F7}
 html[data-estilo=E2]{--g0:#0B2A3D;--g1:#104E6F;--g2:#1E7EA0;--g3:#4DB6D6;--g4:#A9E4F7;--g5:#E6F8FF;--ac:#F2D7A4}
 html[data-estilo=E3]{--g0:#071D16;--g1:#0E3B2E;--g2:#174D38;--g3:#2E7D5B;--g4:#5EBE97;--g5:#D6F7E8;--ac:#F2D7A4}
@@ -698,7 +699,7 @@ html[data-fam=E] .box{border-radius:30px;background:linear-gradient(180deg,color
 html[data-fam=E] .mission{border-radius:26px;background:linear-gradient(180deg,color-mix(in srgb,var(--g1) 58%,var(--g0)),color-mix(in srgb,var(--g0) 86%,#000));
   box-shadow:inset 0 2px 0 color-mix(in srgb,var(--k,var(--g4)) 75%,transparent),var(--sh)}
 html[data-fam=E] .mission:hover{border-color:var(--k,var(--g4))}
-html[data-fam=E] .mission .ic{font-size:0;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--k,var(--g4)) 15%,transparent)}
+html[data-fam=E] .mission .ic{font-size:26px;line-height:1;width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--k,var(--g4)) 15%,transparent)}
 html[data-fam=E] .ic svg,html[data-fam=E] .sect svg{width:24px;height:24px;fill:none;stroke:var(--k,var(--g4));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[data-fam=E] .mission h3{font-size:18px;margin-top:10px}
 html[data-fam=E] .mission .stars{color:var(--k,var(--ac))!important}
@@ -721,10 +722,6 @@ html[data-fam=E] .bar>div{background:linear-gradient(90deg,var(--g3),var(--g4),v
 html[data-fam=E] input.typ,html[data-fam=E] textarea.typ{border-width:1px;border-radius:16px}
 html[data-fam=E] .bocadillo{border-radius:18px 18px 18px 6px;font-weight:600}
 html[data-fam=E] .guia svg.fina{width:44px}
-/* celebraciones sobrias: chispas de luz en vez de emojis */
-html[data-fam=E] .conf{font-size:0!important;width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac)}
-html[data-fam=E] .conf:nth-of-type(3n){background:var(--g4);box-shadow:0 0 12px var(--g4)}
-html[data-fam=E] .conf:nth-of-type(3n+1){width:4px;height:4px}
 /* iconos de línea del diseño fino (el juego los da con la clase li y el color de su bloque) */
 html[data-fam=E] svg.lic{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[data-fam=E] .mission .ic svg.lic{width:24px;height:24px}

@@ -16,13 +16,19 @@ const ESTILO_LETRAS={A:'Baloo+2:wght@600;700;800',B:'Lilita+One',C:'Fredoka:wght
 function parametro(k){try{return new URLSearchParams(location.search).get(k)}catch(e){return null}}
 function momentoAhora(){const p=parametro('hora'),h=p!=null&&p!==''&&!isNaN(+p)?+p:new Date().getHours();return h>=7&&h<15?'manana':h>=15&&h<20?'tarde':'noche'}
 function luzAhora(){return{manana:'dia',tarde:'atardecer',noche:'noche'}[momentoAhora()]}
-function estiloAhora(){const q=(parametro('estilo')||'').toUpperCase();if(/^[ABCD][123]$/.test(q))return q;return ESTILOS[momentoAhora()][(((JUEGO.estilo|0)%6)+6)%6]}
+/* Diseño fino de 5º (8-dic, ronda 8 del rediseño): el juego que pide JUEGO.tema='fino' usa la familia E, una paleta por hora:
+   mañana Champagne Gold (E1), tarde Arctic Ice (E2), noche Midnight Emerald (E3); con JUEGO.variante, la tarde es Teal Ocean (E4) */
+const ESTILOS_FINO={manana:'E1',tarde:'E2',noche:'E3'};
+function estiloAhora(){const q=(parametro('estilo')||'').toUpperCase();if(/^([ABCD][123]|E[1-4])$/.test(q))return q;
+  if(JUEGO.tema==='fino'){const m=momentoAhora();return m==='tarde'&&JUEGO.variante?'E4':ESTILOS_FINO[m]}
+  return ESTILOS[momentoAhora()][(((JUEGO.estilo|0)%6)+6)%6]}
 function aplicaEstilo(){const e=estiloAhora(),h=document.documentElement,c2=String(parametro('curso')||JUEGO.curso||5)==='2';
   if(h.dataset.estilo===e&&h.classList.contains('c2')===c2)return;
   h.dataset.estilo=e;h.dataset.fam=e[0];h.classList.toggle('c2',c2);
-  const fams=['Nunito:wght@400;600;700;800',ESTILO_LETRAS[e]||ESTILO_LETRAS[e[0]],'Fraunces:opsz,wght@9..144,600'];if(c2&&(e[0]==='B'||e==='D2'))fams.push(ESTILO_LETRAS.c2);
+  const fams=e[0]==='E'?['Manrope:wght@400;500;600;700;800','Outfit:wght@500;600;700;800','Fraunces:opsz,wght@9..144,600']
+    :['Nunito:wght@400;600;700;800',ESTILO_LETRAS[e]||ESTILO_LETRAS[e[0]],'Fraunces:opsz,wght@9..144,600'];if(c2&&(e[0]==='B'||e==='D2'))fams.push(ESTILO_LETRAS.c2);
   const href='https://fonts.googleapis.com/css2?family='+fams.join('&family=')+'&display=swap';
-  let tc=document.querySelector('meta[name="theme-color"]');if(!tc){tc=document.createElement('meta');tc.name='theme-color';document.head.appendChild(tc)}tc.content={A:'#2b2357',B:'#18214a',C:'#0e1636',D:'#7cc6f2'}[e[0]];
+  let tc=document.querySelector('meta[name="theme-color"]');if(!tc){tc=document.createElement('meta');tc.name='theme-color';document.head.appendChild(tc)}tc.content={A:'#2b2357',B:'#18214a',C:'#0e1636',D:'#7cc6f2',E1:'#3B2410',E2:'#0B2A3D',E3:'#071D16',E4:'#062C30'}[e[0]==='E'?e:e[0]];
   let l=document.getElementById('estilo-letras');if(!l){l=document.createElement('link');l.id='estilo-letras';l.rel='stylesheet';document.head.appendChild(l)}if(l.href!==href)l.href=href}
 aplicaEstilo();
 
@@ -164,7 +170,31 @@ function escPersona(p){
 /* Personaje guía (rediseño, 20-nov): uno por juego (JUEGO.guia o el del grupo de estilos), con bocadillo.
    Sale en el menú, al empezar la ruta y en los resultados; el ejercicio queda limpio. */
 function guiaP(o={}){return{...ESC_DEF[(((JUEGO.estilo|0)%6)+6)%6],...(JUEGO.guia||{}),...(o.saluda?{saluda:1}:{}),...(o.celebra?{celebra:1}:{}),n:''}}
+/* El guía del diseño fino (8-dic, ronda 7 del rediseño, P1 · Ilustración): un chico o una chica de 10-11 años, con las proporciones
+   de su edad, colores planos y la sudadera del color de la hora. Coleta o melena = chica. Saluda, celebra (los dos brazos) o espera */
+function escFino(p){
+  const cs=getComputedStyle(document.documentElement),c=(k,d)=>(cs.getPropertyValue(k)||'').trim()||d,chica=p.pein==='coleta'||p.pein==='melena';
+  const ropa=chica?c('--g4','#5EBE97'):c('--g3','#2E7D5B'),suela=c('--g3','#2E7D5B'),piel=p.piel,pelo=p.pelo;
+  const brazo=(x0,x1,y1)=>`<path d="M${x0} 104 Q${(x0+x1)/2+(x1>x0?6:-6)} ${y1<100?86:130} ${x1} ${y1}" stroke-width="15" stroke-linecap="round" fill="none" stroke="${ropa}"/><circle cx="${x1}" cy="${y1+(y1<100?-4:4)}" r="7" fill="${piel}"/>`;
+  const izq=p.celebra?brazo(32,14,62):brazo(32,26,154),der=p.saluda||p.celebra?brazo(88,106,62):brazo(88,94,154);
+  const peinado=chica?`<path d="M40 50 Q36 18 60 17 Q85 17 80 50 Q76 33 60 31 Q46 31 40 50z" fill="${pelo}"/><path d="M78 34 Q98 40 94 74 Q90 60 80 52z" fill="${pelo}"/>`
+    :`<path d="M41 46 Q40 20 60 18 Q82 17 80 44 Q76 32 62 31 Q48 30 41 46z" fill="${pelo}"/>`;
+  return `<ellipse cx="60" cy="252" rx="34" ry="5" fill="#000" opacity=".3"/><g class="cuerpo">
+    <path d="M47 166 L44 236 L56 236 L60 178 L64 236 L76 236 L73 166z" fill="#1b2a33"/>
+    <path d="M40 236 h18 a4 4 0 0 1 4 4 v4 h-26 v-2 a6 6 0 0 1 4-6z M62 236 h18 a6 6 0 0 1 4 6 v2 h-26 v-4 a4 4 0 0 1 4-4z" fill="#eef6f2"/>
+    <path d="M36 244 h26 M58 244 h26" stroke="${suela}" stroke-width="3"/>
+    <path d="M38 96 Q60 86 82 96 L86 170 Q60 176 34 170z" fill="${ropa}"/><path d="M48 140 h24 v14 h-24z" fill="#00000022"/>
+    <path d="M51 92 Q60 104 69 92" fill="none" stroke="#ffffff55" stroke-width="2"/>${izq}${der}
+    <rect x="54" y="78" width="12" height="14" fill="${piel}"/><ellipse cx="60" cy="54" rx="20" ry="25" fill="${piel}"/>
+    <ellipse cx="40.5" cy="56" rx="3.5" ry="5" fill="${piel}"/><ellipse cx="79.5" cy="56" rx="3.5" ry="5" fill="${piel}"/>${peinado}
+    <path d="M49 49 q4 -2.5 8 0 M63 49 q4 -2.5 8 0" stroke="${pelo}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="53" cy="56" rx="2.2" ry="2.8" fill="#1a1210"/><ellipse cx="67" cy="56" rx="2.2" ry="2.8" fill="#1a1210"/>
+    <path d="M60 58 q-2 5 .5 6" stroke="#00000040" stroke-width="1.5" fill="none"/>
+    <path d="M54 68 Q60 ${p.celebra?75:73} 66 68" stroke="#7a3a2a" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`;
+}
 function guia(txt,o={}){
+  if(document.documentElement.dataset.fam==='E')
+    return `<div class="guia${o.salta?' salta':''}"><svg class="fina" viewBox="0 0 120 260" aria-hidden="true">${escFino(guiaP(o))}</svg><div class="bocadillo${o.sinTexto?' oculto':''}">${txt}</div></div>`;
   return `<div class="guia${o.salta?' salta':''}"><svg viewBox="-18 -58 36 60" aria-hidden="true">${escPersona(guiaP(o))}</svg><div class="bocadillo${o.sinTexto?' oculto':''}">${txt}</div></div>`}
 /* ================== SONIDOS (20-nov) ==================
    Suaves y cortos, sintetizados (sin archivos). Encendidos al principio; el botón 🔊 de la cabecera los apaga y se recuerda en el dispositivo.
