@@ -31,6 +31,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 2000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 8; controls.maxDistance = 700;
+controls.zoomToCursor = true; // 8-dic, el padre: el zoom va hacia donde está el ratón o los dos dedos (el cráneo, la rodilla), no al centro
 const key = new THREE.DirectionalLight(0xfff3e6, 2.2); key.position.set(90, 220, 160); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 1, far: 700 }); key.shadow.bias = -0.0004;
 const fill = new THREE.DirectionalLight(0xe6eeff, 0.8); fill.position.set(-140, 90, 110);
