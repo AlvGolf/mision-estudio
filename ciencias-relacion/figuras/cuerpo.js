@@ -44,10 +44,10 @@ const F = (o) => new THREE.MeshPhysicalMaterial(o);
 const MAT = {
   hueso: F({ color: 0xeee1c3, roughness: 0.58, clearcoat: 0.15, sheen: 0.2, sheenColor: 0xfff3d6 }),
   disco: F({ color: 0x5f9fe0, roughness: 0.32, clearcoat: 0.6, sheen: 0.3, sheenColor: 0xbfe0ff }),
-  cartilago: F({ color: 0x8fc8f2, roughness: 0.22, clearcoat: 0.9, sheen: 0.3, sheenColor: 0xe0f2ff }),
+  cartilago: F({ color: 0x6fb6ec, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.1, sheen: 0.5, sheenColor: 0xe6f4ff }),
   cartcostal: F({ color: 0xd9e5ec, roughness: 0.35, clearcoat: 0.4 }),
   capsula: F({ color: 0xe9d3f2, roughness: 0.3, clearcoat: 0.5, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }),
-  menisco: F({ color: 0xc9def0, roughness: 0.3, clearcoat: 0.7 }),
+  menisco: F({ color: 0xeef0ea, roughness: 0.35, clearcoat: 0.6 }),
   musculo: F({ color: 0xb8372e, roughness: 0.5, sheen: 0.5, sheenColor: 0xff8f80, clearcoat: 0.12 }),
   tendon: F({ color: 0xf3eee4, roughness: 0.28, clearcoat: 0.8, sheen: 0.5, sheenColor: 0xffffff }),
   ligamento: F({ color: 0x8b5bd6, roughness: 0.38, clearcoat: 0.5, sheen: 0.4, sheenColor: 0xd9c4ff }),
@@ -110,14 +110,22 @@ const pivRod = mapa.art_cartFemur.userData.c.clone().add(V(0, 0.004, 0.004));
 const bbCF = mapa.art_cartFemur.userData.bb, bbPer = mapa.esq_peroneD.userData.bb, bbTib = mapa.art_cartTibia.userData.bb;
 const corteAlto = new THREE.Plane(V(0, -1, 0), 0), corteBajo = new THREE.Plane(V(0, 1, 0), 0);
 const ligGrupo = new THREE.Group(); raiz.add(ligGrupo);
-const LIG = [ // [punto en el fémur, punto en la tibia o el peroné (se mueve con ella)]
-  [V(bbCF.max.x - 0.003, pivRod.y + 0.022, pivRod.z - 0.004), V(bbTib.max.x - 0.004, pivRod.y - 0.05, pivRod.z - 0.002)],          // colateral interno
-  [V(bbCF.min.x + 0.002, pivRod.y + 0.022, pivRod.z - 0.006), V(bbPer.getCenter(V()).x, bbPer.max.y - 0.012, bbPer.getCenter(V()).z)], // colateral externo
-  [V(pivRod.x - 0.009, pivRod.y + 0.004, pivRod.z - 0.016), V(pivRod.x + 0.004, pivRod.y - 0.03, pivRod.z + 0.014)],                // cruzado anterior
-  [V(pivRod.x + 0.009, pivRod.y + 0.006, pivRod.z + 0.006), V(pivRod.x - 0.003, pivRod.y - 0.034, pivRod.z - 0.02)],                // cruzado posterior
-  (() => { const r = mapa.esq_rotulaD.userData.bb, tb = mapa.esq_tibiaD.userData.bb; // rotuliano: de la rótula a la tibia, por delante (el que se ve)
-    return [V(r.getCenter(V()).x, r.min.y + 0.004, r.max.z - 0.007), V(r.getCenter(V()).x + 0.002, pivRod.y - 0.062, tb.max.z - 0.006)]; })(),
-];
+// cada ligamento se engancha en la superficie de su hueso: el punto del hueso más cercano al sitio anatómico, un poco por fuera
+function pegado(n, aprox) {
+  const g = mapa[n].geometry, p = g.attributes.position, nr = g.attributes.normal; let mejor = 0, d0 = Infinity;
+  for (let i = 0; i < p.count; i++) { const d = (p.getX(i) - aprox.x) ** 2 + (p.getY(i) - aprox.y) ** 2 + (p.getZ(i) - aprox.z) ** 2; if (d < d0) { d0 = d; mejor = i; } }
+  const nn = V(nr.getX(mejor), nr.getY(mejor), nr.getZ(mejor)).normalize();
+  return { p: V(p.getX(mejor), p.getY(mejor), p.getZ(mejor)).addScaledVector(nn, 0.0012), n: nn };
+}
+const bbRot = mapa.esq_rotulaD.userData.bb, bbTibH = mapa.esq_tibiaD.userData.bb, cPer = bbPer.getCenter(V());
+// [hueso de arriba, punto, hueso de abajo, punto, por dentro (solo se ve desarmada)]
+const LIG = [
+  ['esq_femurD', V(bbCF.max.x + 0.01, pivRod.y + 0.024, pivRod.z - 0.004), 'esq_tibiaD', V(bbTib.max.x + 0.01, pivRod.y - 0.05, pivRod.z - 0.004), false],   // colateral interno
+  ['esq_femurD', V(bbCF.min.x - 0.01, pivRod.y + 0.024, pivRod.z - 0.006), 'esq_peroneD', V(bbPer.min.x - 0.01, bbPer.max.y - 0.012, cPer.z), false],        // colateral externo
+  ['esq_femurD', V(pivRod.x - 0.007, pivRod.y + 0.004, pivRod.z - 0.012), 'esq_tibiaD', V(pivRod.x + 0.002, pivRod.y - 0.02, pivRod.z + 0.012), true],       // cruzado anterior
+  ['esq_femurD', V(pivRod.x + 0.007, pivRod.y + 0.004, pivRod.z + 0.004), 'esq_tibiaD', V(pivRod.x - 0.001, pivRod.y - 0.022, pivRod.z - 0.018), true],      // cruzado posterior
+  ['esq_rotulaD', V(bbRot.getCenter(V()).x, bbRot.min.y - 0.005, bbRot.max.z), 'esq_tibiaD', V(bbRot.getCenter(V()).x + 0.002, pivRod.y - 0.065, bbTibH.max.z + 0.01), false], // rotuliano
+].map(([h1, p1, h2, p2, dentro]) => ({ h1, h2, a: pegado(h1, p1), b: pegado(h2, p2), dentro }));
 LIG.forEach(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), MAT.ligamento); m.castShadow = true; ligGrupo.add(m); });
 
 /* ---------- el brazo derecho: el codo, el bíceps, el tríceps y el tendón ---------- */
@@ -156,8 +164,8 @@ const gira = (n, piv, ang) => { const m = mapa[n]; m.quaternion.setFromAxisAngle
 const MODOS = {
   esqueleto: { piezas: Object.keys(mapa).filter((n) => n.startsWith('esq_')), dir: V(0, 0.08, 1), k: 1.2, titulo: 'Skeleton', botones: ['Desarmar', 'Montar'] },
   fija: { piezas: craneo, dir: V(0.75, 0.25, 1), k: 1.5, titulo: 'Joints › <b>Fixed</b>', botones: ['Separar', 'Juntar'] },
-  semi: { piezas: [...lumbar, ...discosL], dir: V(1, 0.12, 0.08), k: 1.5, titulo: 'Joints › <b>Semi-flexible</b>', botones: ['Doblar', 'Enderezar'] },
-  flexible: { piezas: RODILLA, dir: V(-1, 0.16, 0.62), k: 1.2, titulo: 'Joints › <b>Flexible</b>', botones: ['Doblar', 'Estirar'], alto: 0.12 },
+  semi: { piezas: [...lumbar, ...discosL], dir: V(1, 0.12, 0.08), k: 1.6, titulo: 'Joints › <b>Semi-flexible</b>', botones: ['Desarmar', 'Montar'], doblar: ['Doblar', 'Enderezar'] },
+  flexible: { piezas: RODILLA, dir: V(-1, 0.16, 0.62), k: 1.2, titulo: 'Joints › <b>Flexible</b>', botones: ['Desarmar', 'Montar'], doblar: ['Doblar', 'Estirar'], alto: 0.12 },
   brazo: { piezas: BRAZO, dir: V(-1, 0.1, 0.35), k: 1.3, titulo: 'Arm', botones: ['Bend (flex)', 'Straighten (extend)'] },
 };
 const ROT = {
@@ -165,8 +173,8 @@ const ROT = {
     ['Interlocking joint (suture)', () => { const f = mapa.esq_craneo_frontal.userData.bb, p = mapa.esq_craneo_parietalI.userData.bb; return V(p.max.x * 0.75, f.max.y - 0.006, (f.min.z + p.max.z) / 2 + 0.01); }]],
   semi: [['Vertebrae', () => { const b = bbDe([lumbar[1]]); return V(b.max.x, b.getCenter(V()).y, b.getCenter(V()).z); }],
     ['Flexible disc', () => { const b = bbDe([discosL[1]]); return V(b.max.x, b.getCenter(V()).y, b.max.z - 0.008); }]],
-  flexible: [['Cartilage', () => V(bbCF.min.x + 0.004, pivRod.y - 0.002, bbCF.max.z - 0.004)], ['Joint capsule', () => V(bbCF.getCenter(V()).x, pivRod.y + 0.05, bbCF.max.z + 0.004)],
-    ['Ligaments (bone to bone)', () => LIG[1][0].clone().lerp(LIG[1][1], 0.5).add(V(-0.004, -0.012, 0))]],
+  flexible: [['Cartilage', () => V(bbCF.min.x + 0.006, pivRod.y + 0.002, bbCF.max.z - 0.006)], ['Joint capsule', () => V(bbCF.getCenter(V()).x, pivRod.y + 0.05, bbCF.max.z + 0.004)],
+    ['Ligaments (bone to bone)', null]],
   brazo: [['Humerus', () => { const b = mapa.esq_humeroD.userData.bb; return V(b.getCenter(V()).x, b.min.y + (b.max.y - b.min.y) * 0.86, b.min.z - 0.02); }], ['Biceps', null], ['Triceps', null], ['Tendon', null], ['Radius', null], ['Ulna', null]],
 };
 const rotulos = document.getElementById('rotulos2');
@@ -181,6 +189,7 @@ const vuela = (pos, tgt, ms = 1300) => { viaje = { p0: camera.position.clone(), 
 function encuadre(m, ms) {
   const M = MODOS[m], b = bbDe(M.piezas);
   if (M.alto) { const y = pivRod.y; b.min.y = Math.max(b.min.y, y - M.alto); b.max.y = Math.min(b.max.y, y + M.alto); }
+  if (m === 'semi') b.max.y += 0.016 * 4; // desarmada, la columna crece hacia arriba
   // que entre entera, por alto y por ancho, vista desde su dirección
   const c = mundo(b.getCenter(V())), sz = b.getSize(V()).multiplyScalar(100), dir = M.dir.clone().normalize();
   const ancho = Math.abs(dir.z) * sz.x + Math.abs(dir.x) * sz.z, hondo = Math.abs(dir.x) * sz.x + Math.abs(dir.z) * sz.z;
@@ -191,9 +200,13 @@ function encuadre(m, ms) {
 }
 
 /* ---------- estados ---------- */
+let metaB = 0, abiertoB = 0;
 let modo = null, abierto = 0, meta = 0, auto = !quieto, t0 = performance.now(), fase = 0, antesK = 0, marcado = null, marcadoT = 0;
 const btnArmar = document.getElementById('armar2'), btnPausa = document.getElementById('pausa2'), miga = document.getElementById('miga2');
 const ponMeta = (v) => { meta = v; btnArmar.textContent = MODOS[modo].botones[v ? 1 : 0]; };
+const btnDoblar = document.getElementById('doblar2');
+const ponMetaB = (v) => { metaB = v; if (MODOS[modo].doblar) btnDoblar.textContent = MODOS[modo].doblar[v ? 1 : 0]; };
+btnDoblar.onclick = () => { auto = false; btnPausa.textContent = '▶ Seguir solo'; ponMetaB(metaB ? 0 : 1); };
 btnArmar.onclick = () => { auto = false; btnPausa.textContent = '▶ Seguir solo'; ponMeta(meta ? 0 : 1); };
 btnPausa.onclick = () => { auto = !auto; btnPausa.textContent = auto ? '⏸ Pausa' : '▶ Seguir solo'; t0 = performance.now(); };
 document.getElementById('centrar2').onclick = () => encuadre(modo);
@@ -209,7 +222,8 @@ function ponModo(m) {
   corteAlto.constant = (pivRod.y + MODOS.flexible.alto) * 100 + raiz.position.y; corteBajo.constant = -((pivRod.y - MODOS.flexible.alto) * 100 + raiz.position.y);
   miga.innerHTML = m === 'esqueleto' || m === 'brazo' ? `<b>${MODOS[m].titulo}</b>` : MODOS[m].titulo;
   pasos.hidden = m !== 'brazo';
-  abierto = 0; fase = 0; t0 = performance.now(); auto = !quieto; btnPausa.textContent = '⏸ Pausa'; marcado = null; ponMeta(0);
+  abierto = 0; abiertoB = 0; fase = 0; t0 = performance.now(); auto = !quieto; btnPausa.textContent = '⏸ Pausa'; marcado = null; ponMeta(0);
+  btnDoblar.hidden = !MODOS[m].doblar; ponMetaB(0);
   encuadre(m, primero ? 0 : 900);
 }
 // tocar un hueso del esqueleto lo enciende con su nombre (así será el ejercicio de rotular)
@@ -228,15 +242,19 @@ function resize() { const w = caja.clientWidth, h = caja.clientHeight; if (!w ||
 new ResizeObserver(resize).observe(caja); resize();
 let antes = performance.now(), visible = true;
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(caja);
-const CICLO = { esqueleto: [3000, 6500], fija: [2600, 4200], semi: [1800, 1800], flexible: [2200, 2200], brazo: [2600, 2600] };
+const CICLO = { esqueleto: [3000, 6500], fija: [2600, 4200], semi: [2000, 2000, 3000, 2600], flexible: [2400, 2400, 3200, 2800], brazo: [2600, 2600] };
 const brillo = (n, v, color = 0xffb02e) => { const mt = mapa[n].material; mt.emissive.setHex(color); mt.emissiveIntensity = v; };
 const ROJO = 0xff3b2e;
 function frame(t) {
   requestAnimationFrame(frame);
   if (!visible || !modo) return;
   const dt = Math.min(0.1, (t - antes) / 1000); antes = t;
-  if (auto && t - t0 > CICLO[modo][fase] && !viaje) { fase = 1 - fase; t0 = t; ponMeta(fase); }
+  if (auto && t - t0 > CICLO[modo][fase] && !viaje) {
+    const n = CICLO[modo].length; fase = (fase + 1) % n; t0 = t;
+    if (n === 4) { ponMetaB(fase === 0 ? 1 : 0); ponMeta(fase === 2 ? 1 : 0); } else ponMeta(fase);
+  }
   abierto += (meta - abierto) * (1 - Math.exp(-dt * (modo === 'brazo' || modo === 'semi' || modo === 'flexible' ? 1.9 : 2.4)));
+  abiertoB += (metaB - abiertoB) * (1 - Math.exp(-dt * 1.9)); const kB = suave(lim(abiertoB));
   const k = suave(lim(abierto)), dk = k - antesK; antesK = k;
   const w = caja.clientWidth, h = caja.clientHeight, mx = Math.min(130, w / 4);
   const pon = (el, v, ver) => { tmp.copy(mundo(v)).project(camera); el.style.left = Math.min(w - mx, Math.max(mx, (tmp.x + 1) / 2 * w)) + 'px'; el.style.top = ((1 - tmp.y) / 2 * h - 6) + 'px'; el.classList.toggle('ver', ver && tmp.z < 1); };
@@ -264,33 +282,45 @@ function frame(t) {
   }
 
   if (modo === 'semi') {
-    const ang = -0.075 * k; let M = new THREE.Matrix4(); const piv = V(), pos = V(), qq = new THREE.Quaternion(), sc = V();
-    const nivel = (n, Mx) => { Mx.decompose(pos, qq, sc); mapa[n].position.copy(pos); mapa[n].quaternion.copy(qq); };
-    nivel(lumbar[4], M);
+    const ang = -0.075 * kB, sep = 0.016 * k; let M = new THREE.Matrix4(); const piv = V(), pos = V(), qq = new THREE.Quaternion(), sc = V();
+    const nivel = (n, Mx, r) => { Mx.decompose(pos, qq, sc); mapa[n].position.copy(pos); mapa[n].position.y += sep * r; mapa[n].quaternion.copy(qq); };
+    nivel(lumbar[4], M, 0);
     for (let i = 0; i < discosL.length; i++) {
       piv.copy(mapa[discosL[i]].userData.c);
       const R = (a) => new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
-      nivel(discosL[i], M.clone().multiply(R(ang / 2))); M = M.clone().multiply(R(ang)); nivel(lumbar[3 - i], M);
+      nivel(discosL[i], M.clone().multiply(R(ang / 2)), i + 0.5); M = M.clone().multiply(R(ang)); nivel(lumbar[3 - i], M, i + 1);
     }
-    pon(ROT.semi[0].el, ROT.semi[0][1](), true); pon(ROT.semi[1].el, ROT.semi[1][1](), true);
-    texto = 'Semi-flexible joint: very small movement';
+    pon(ROT.semi[0].el, ROT.semi[0][1]().add(V(0, sep * 3, 0)), true); pon(ROT.semi[1].el, ROT.semi[1][1]().add(V(0, sep * 1.5, 0)), true);
+    texto = k > 0.5 ? 'Between the vertebrae, flexible discs' : 'Semi-flexible joint: very small movement';
   }
 
   if (modo === 'flexible') {
-    const ang = 1.15 * k;
-    ['esq_tibiaD', 'esq_peroneD', 'art_meniscos', 'art_cartTibia'].forEach((n) => gira(n, pivRod, ang));
-    ['esq_rotulaD', 'art_cartRotula'].forEach((n) => gira(n, pivRod, ang * 0.45));
+    // doblar (kB): la tibia gira en el fémur; desarmar (k): el fémur sube y la tibia baja, por el eje de la pierna, y se ve dentro
+    const ang = 1.15 * kB, sube = 0.032 * k, baja = -0.032 * k, qR = new THREE.Quaternion().setFromAxisAngle(EJE_X, ang * 0.45);
+    ['esq_tibiaD', 'esq_peroneD', 'art_cartTibia'].forEach((n) => { gira(n, pivRod, ang); mapa[n].position.y += baja; });
+    gira('art_meniscos', pivRod, ang); mapa.art_meniscos.position.y += baja * 0.45;
+    ['esq_rotulaD', 'art_cartRotula'].forEach((n) => { gira(n, pivRod, ang * 0.45); mapa[n].position.y += sube * 0.55; });
+    ['esq_femurD', 'art_cartFemur'].forEach((n) => { mapa[n].position.set(0, sube, 0); mapa[n].quaternion.identity(); });
     deforma('art_capsula', pivRod, ang, 0);
-    // el corte de abajo gira con la tibia, para que la pierna no se vea más larga al doblarse
-    { const n = V(0, 1, 0).applyQuaternion(qa.setFromAxisAngle(EJE_X, ang)), pt = mundo(V(0, -MODOS.flexible.alto, 0).applyQuaternion(qa).add(pivRod)); corteBajo.setFromNormalAndCoplanarPoint(n, pt); }
+    const cap = mapa.art_capsula; cap.material.opacity = 0.45 * (1 - k); cap.visible = k < 0.97;
+    // los cortes siguen al hueso: el de arriba sube con el fémur; el de abajo gira y baja con la tibia
+    corteAlto.constant = (pivRod.y + MODOS.flexible.alto + sube) * 100 + raiz.position.y;
     qa.setFromAxisAngle(EJE_X, ang);
+    { const n = V(0, 1, 0).applyQuaternion(qa), pt = mundo(V(0, -MODOS.flexible.alto, 0).applyQuaternion(qa).add(pivRod).add(V(0, baja, 0))); corteBajo.setFromNormalAndCoplanarPoint(n, pt); }
+    const mueve = (h, v, nn) => { const m = mapa[h]; return [v.clone().applyQuaternion(m.quaternion).add(m.position), nn.clone().applyQuaternion(m.quaternion)]; };
     ligGrupo.children.forEach((l, i) => {
-      const a = i === 4 ? LIG[i][0].clone().sub(pivRod).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(EJE_X, ang * 0.45)).add(pivRod) : LIG[i][0], b = LIG[i][1].clone().sub(pivRod).applyQuaternion(qa).add(pivRod);
-      const mid = a.clone().lerp(b, 0.5).add(i < 2 ? V(i === 0 ? 0.004 : -0.004, 0, 0.002) : V(0, 0, 0));
-      l.geometry.dispose(); l.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, mid, b]), 24, i < 2 ? 0.0028 : i === 4 ? 0.0042 : 0.0024, 10);
+      const L = LIG[i]; l.visible = !L.dentro || k > 0.25;
+      const [a, na] = mueve(L.h1, L.a.p, L.a.n), [b, nb] = mueve(L.h2, L.b.p, L.b.n);
+      // por fuera del hueso: el centro del ligamento se separa hacia donde miran las dos caras
+      const mid = a.clone().lerp(b, 0.5).addScaledVector(na.clone().add(nb).normalize(), L.dentro ? 0 : 0.0065 * (1 - 0.7 * kB));
+      const f = L.dentro ? 0 : 0.0045 * (1 - 0.7 * kB), c = new THREE.CatmullRomCurve3([a, a.clone().lerp(mid, 0.4).addScaledVector(na, f), mid, b.clone().lerp(mid, 0.4).addScaledVector(nb, f), b]);
+      l.geometry.dispose(); l.geometry = new THREE.TubeGeometry(c, 32, i === 4 ? 0.0042 : L.dentro ? 0.0026 : 0.003, 12);
+      L.mid = mid;
     });
-    ROT.flexible.forEach((r) => pon(r.el, r[1](), true));
-    texto = 'Flexible joint: wide range of movement (elbow, shoulder, knee)';
+    ROT.flexible[0].el.textContent = 'Cartilage'; pon(ROT.flexible[0].el, ROT.flexible[0][1]().add(V(0, sube, 0)), true);
+    pon(ROT.flexible[1].el, ROT.flexible[1][1](), k < 0.4);
+    pon(ROT.flexible[2].el, (k > 0.5 ? LIG[2].mid.clone() : LIG[1].mid.clone().add(V(0, -0.018, 0))).add(V(-0.003, 0, 0)), true);
+    texto = k > 0.5 ? 'Inside: cartilage on the bone ends, and ligaments that join bone to bone' : 'Flexible joint: wide range of movement (elbow, shoulder, knee)';
   }
 
   if (modo === 'brazo') {
@@ -328,4 +358,4 @@ function frame(t) {
 ponModo(caja.dataset.modo || 'esqueleto');
 requestAnimationFrame(frame);
 window.addEventListener('cuerpo:modo', (e) => ponModo(e.detail));
-window.__cuerpo = { modo: ponModo, meta: ponMeta, para: () => { auto = false; }, actual: () => modo, abierto: () => abierto };
+window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abiertoB: () => abiertoB, para: () => { auto = false; }, actual: () => modo, abierto: () => abierto };

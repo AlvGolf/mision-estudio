@@ -115,7 +115,7 @@ to = bpy.data.objects.new('mus_tendon', me); bpy.context.collection.objects.link
 print('TENDON caras', len(me.polygons), 'por debajo de z', round(z_tendon, 3))
 
 # el cartílago de la rodilla y del codo: la cara de cada hueso que mira al otro, un poco hacia fuera
-def cartilago(a, otros, dist, nombre, grosor=0.0012):
+def cartilago(a, otros, dist, nombre, grosor=0.0009):
     bvh = [BVHTree.FromObject(obj(n), bpy.context.evaluated_depsgraph_get()) for n in otros]
     bm = bmesh.new(); bm.from_mesh(obj(a).data); bm.normal_update()
     cerca = {v for v in bm.verts if min((t.find_nearest(v.co)[3] or 9) for t in bvh) < dist}
@@ -125,7 +125,11 @@ def cartilago(a, otros, dist, nombre, grosor=0.0012):
     for v in bm.verts: v.co += v.normal * grosor
     me = bpy.data.meshes.new(nombre); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new(nombre, me); bpy.context.collection.objects.link(o)
-    print('CARTILAGO', nombre, len(me.polygons))
+    # más suave: sin los bordes en escalera que la hacían parecer una mancha
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    m = o.modifiers.new('suave', 'SMOOTH'); m.factor = 0.6; m.iterations = 4; bpy.ops.object.modifier_apply(modifier='suave')
+    m = o.modifiers.new('fino', 'SUBSURF'); m.levels = 1; bpy.ops.object.modifier_apply(modifier='fino')
+    print('CARTILAGO', nombre, len(o.data.polygons))
     return o
 partes_cart = [cartilago('esq_femurD', ['esq_tibiaD', 'art_meniscos', 'esq_rotulaD'], 0.009, 'art_cartFemur'),
                cartilago('esq_tibiaD', ['esq_femurD', 'art_meniscos'], 0.008, 'art_cartTibia'),

@@ -77,7 +77,7 @@ const MAT_OJO = {
 const matDe = (n) => {
   if (n.startsWith('ojo_')) return MAT_OJO[n.split('_').pop()];
   const p = n.split('_').pop();
-  if (n === 'cabeza_piel' || n === 'oido_oreja') return MAT.piel;
+  if (n === 'cabeza_piel' || n === 'oido_oreja' || n === 'nariz_cartilago') return MAT.piel; // la nariz, color carne (el padre: «parece un pico»)
   if (n === 'cabeza_ceja') return MAT.ceja;
   if (n.startsWith('cabeza_cerebro')) return MAT.cerebro;
   if (n.startsWith('cabeza_ojoD_')) return MAT[p];
@@ -88,11 +88,11 @@ const matDe = (n) => {
 
 /* ---------- los cinco sentidos: cómo salen de la cabeza y cómo se miran (como en su imagen) ---------- */
 const ORGANOS = {
-  ojo: { n: 'Eye', sale: V(0.075, 0.03, 0.05) },
-  oido: { n: 'Ear', sale: V(-0.12, 0.01, 0.03) },
+  ojo: { n: 'Eye', sale: V(0.03, 0.012, 0.04) },          // el padre (8-dic): que no se aleje tanto de su sitio
+  oido: { n: 'Ear', sale: V(-0.065, 0.005, 0.02) },       // más cerca de la cabeza
   nariz: { n: 'Nose', sale: V(-0.01, -0.012, 0.1) },
   lengua: { n: 'Tongue', sale: V(0.0, -0.055, 0.095) },
-  tacto: { n: 'Skin', sale: V(0.16, -0.01, 0.02) },
+  tacto: { n: 'Skin', sale: V(0.105, -0.03, 0.085), mejilla: V(0.05, -0.03, 0.055) }, // sale de la mejilla y se queda cerca
 };
 /* cada pieza: [nombre en inglés, cuánto se desplaza al desarmar (metros, en el eje del órgano)] */
 const PIEZAS = {
@@ -341,9 +341,9 @@ function frame(t) {
   abiertoC += (metaC - abiertoC) * (1 - Math.exp(-dt * 2.4)); abiertoO += (metaO - abiertoO) * (1 - Math.exp(-dt * 2.2));
   const kc = suave(lim(abiertoC)), ko = suave(lim(abiertoO)), foco = nivel !== 'cabeza';
   for (const [k, o] of Object.entries(ORGANOS)) {
-    grupos[k].position.copy(o.sale).multiplyScalar(k === 'tacto' ? 1 : kc);
+    if (k === 'tacto') grupos[k].position.lerpVectors(o.mejilla, o.sale, kc); else grupos[k].position.copy(o.sale).multiplyScalar(kc);
     const op = foco ? (k === nivel ? 1 : 0) : 1;
-    grupos[k].visible = op > 0 && (k !== 'tacto' || kc > 0.5 || nivel === 'tacto');
+    grupos[k].visible = op > 0 && (k !== 'tacto' || kc > 0.08 || nivel === 'tacto');
   }
   // la cabeza: piel casi transparente al abrirla; dentro de un órgano solo se ve si hace falta (la nariz, en corte)
   const enNariz = nivel === 'nariz';
