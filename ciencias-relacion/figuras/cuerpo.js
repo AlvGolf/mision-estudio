@@ -393,6 +393,8 @@ window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abi
     let p = rayo(x, y);
     const cerca = new Set(); for (const d of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) { const o = rayo(x + d[0], y + d[1]); if (o && o !== 'otro') cerca.add(o.n); }
     if (p === 'otro') { api.onToca(null, null, [...cerca]); return; } // un hueso que no es de la lista (la tibia, una costilla de la mano…)
+    // el dedo justo encima de una pieza de la lista: cuenta solo esa (8-dic: el radio, pegado al cúbito, no vale por «Ulna»)
+    if (p) { cerca.clear(); cerca.add(p.n); }
     if (!p) { let d0 = 46; for (const q of piezasJ()) { const c = centroP(q), d = Math.hypot(c.x - x, c.y - y); if (d < d0) { d0 = d; p = q; } } }
     if (p) api.onToca(p.n, p.n, [...cerca]);
   });
