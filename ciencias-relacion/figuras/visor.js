@@ -46,7 +46,7 @@ const MAT = {
   ceja: F({ color: 0x3a2a20, roughness: 0.95 }),
   esclerotica: F({ color: 0xf4efe7, roughness: 0.3, clearcoat: 0.6, side: THREE.DoubleSide }),
   cornea: vidrio(0xffffff, 0.35), cristalino: vidrio(0xfff0c8, 0.75),
-  iris: F({ color: 0x6b4226, roughness: 0.45, clearcoat: 0.3, side: THREE.DoubleSide }),
+  iris: F({ color: 0x3f78b8, roughness: 0.45, clearcoat: 0.3, side: THREE.DoubleSide }),
   retina: F({ color: 0xe0563f, roughness: 0.5, side: THREE.DoubleSide }),
   nervio: F({ color: 0xf2c94c, roughness: 0.45, clearcoat: 0.2, side: THREE.DoubleSide }),
   conducto: F({ color: 0xd4877a, roughness: 0.5, side: THREE.DoubleSide }),
@@ -65,7 +65,7 @@ const MAT = {
 const MAT_OJO = {
   esclerotica: F({ color: 0xf3eee6, roughness: 0.3, clearcoat: 0.6 }),
   cornea: F({ color: 0xffffff, roughness: 0.02, transmission: 1, thickness: 0.2, ior: 1.376, transparent: true, opacity: 0.35, clearcoat: 1 }),
-  iris: F({ color: 0x6b4226, roughness: 0.45, clearcoat: 0.3 }),
+  iris: F({ color: 0x3f78b8, roughness: 0.45, clearcoat: 0.3 }),
   cristalino: F({ color: 0xfff1cf, roughness: 0.05, transmission: 0.9, thickness: 0.6, transparent: true, opacity: 0.7, clearcoat: 1 }),
   retina: F({ color: 0xd65a43, roughness: 0.5, side: THREE.DoubleSide }),
   coroides: F({ color: 0x5c221c, roughness: 0.6, side: THREE.DoubleSide }),
