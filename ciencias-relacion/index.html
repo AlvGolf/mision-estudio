@@ -281,8 +281,12 @@ const JUEGO={
  pasos:PASOS,
  ruta:{facil:true,minutos:'40 a 45',partes:[],estacion(){},textoFin:'Repasa lo que tengas en amarillo o en rojo y después haz el examen final: 20 preguntas en 30 minutos.'},
  arcade:{
-  /* El arcade propio (Impulso nervioso y Arma el esqueleto) llega después de la beta (el padre, 8-dic: «puede llegar el viernes»).
-     Mientras, los cuatro modos comunes del motor con las preguntas del tema */
+  /* Arcade propio de Ciencias (8-dic, ronda de preguntas): Impulso nervioso (Phaser) y Arma el esqueleto (la figura 3D).
+     Los archivos están en ciencias-relacion/arcade/ (la beta los carga de allí) */
+  juegos:[{k:'impulso',ic:'⚡',c:'m1',n:'Impulso nervioso',d:'Eres un impulso que viaja por un nervio: cámbiate al carril de la respuesta buena antes de llegar a la puerta.',
+    src:['../vendor/phaser.min.js','../vendor/zzfx.js',FIG_BASE.replace('figuras/','')+'arcade/impulso.js?v=1']},
+   {k:'arma',ic:'🦴',c:'m2',n:'Arma el esqueleto',d:'Las piezas están esparcidas: toca la que te piden y volará a su sitio. ¡Contra reloj!',
+    src:['../vendor/zzfx.js',FIG_BASE.replace('figuras/','')+'arcade/arma.js?v=1']}],
   bloques:[{k:'mix',n:'Todo mezclado',ic:'🎲'},{k:'sentidos',n:'The senses',ic:'👁️'},{k:'cuerpo',n:'Bones and muscles',ic:'🦴'}],
   jefes:{mix:['🦖','Rex del Cuerpo'],sentidos:['👾','Monstruo de los Sentidos'],cuerpo:['💀','Esqueleto Gigante']},
   test(k){const m={sentidos:()=>[...SENT_MC,...OJO_MC,...OIDO_MC,...NARIZ_MC,...GUSTO_MC,...PIEL_MC],cuerpo:()=>[...HUESO_MC,...ARTIC_MC,...MUSC_MC,...BRAZO_MC],mix:TODO_MC};return m[k]().map(q=>({...q}))},
