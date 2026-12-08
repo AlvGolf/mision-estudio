@@ -12,3 +12,4 @@ Claude Code y el Claude de la app trabajan en el mismo repositorio. Este archivo
 
 | Juego (carpeta) | Quién | Desde | Qué está haciendo |
 |---|---|---|---|
+| ciencias-relacion | Claude Code | 8-dic | Figuras 3D (esqueleto, articulaciones y brazo) y después la beta del juego |

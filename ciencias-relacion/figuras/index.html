@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ciencias de 5º</title>
-<meta name="claude:search" content="Cabeza humana en 3D realista que se desarma en los órganos de los sentidos: ojo, oído, nariz, lengua y piel. Al elegir uno, la cámara se acerca y ese órgano se desarma en todas sus piezas con su nombre en inglés. Modelos anatómicos libres. Página de diseño de un juego de ciencias de primaria.">
+<meta name="claude:search" content="El cuerpo humano en 3D realista para un juego de ciencias de primaria: el esqueleto que se desarma con los nombres de los huesos en inglés, las articulaciones fija, semiflexible y flexible con sus ligamentos, el brazo con bíceps, tríceps y tendón que se dobla, y la cabeza de los sentidos. Modelos anatómicos libres. Página de diseño con decisiones.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
 /* VOICE: un estudio de anatomía, sobrio: la figura manda.
@@ -54,17 +54,106 @@ textarea{width:100%;min-height:64px;font:16px var(--fb);background:#faf9f7;borde
 .rchip.no{background:transparent;border:1px solid var(--line);color:var(--mut)}
 .historial{color:var(--mut);font-size:14px;display:grid;gap:6px;border-top:1px solid var(--line);padding-top:12px}
 @media (max-width:600px){.estudio{aspect-ratio:3/4}.pista{display:none}.rot{font-size:12px;padding:2px 8px}.rot.org{font-size:14px;padding:6px 10px}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font-size:16px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab small{font-weight:500;opacity:.7;margin-left:4px;font-size:12px}
+.panel{display:grid;gap:14px}.panel[hidden]{display:none}
+.sub{display:flex;gap:8px;flex-wrap:wrap}
+.ficha{position:absolute;left:12px;bottom:68px;max-width:min(440px,62%);font:600 14px var(--fd);background:#ffffffe6;border-radius:12px;padding:6px 12px;color:var(--ink)}
+.ficha:empty{display:none}
+.pasos{position:absolute;right:12px;top:12px;display:grid;gap:5px;font:600 13px var(--fd)}
+.pasos[hidden]{display:none}
+.pasos span{background:#ffffffd9;border-radius:999px;padding:3px 10px;color:var(--mut);border:2px solid transparent;transition:border-color .25s,color .25s}
+.pasos span.on{color:var(--ink);border-color:#c0392b;background:#fff}
+@media (max-width:600px){.ficha{bottom:auto;top:52px;font-size:12px;max-width:calc(100% - 24px)}.pasos{top:auto;bottom:118px;right:8px;font-size:11px;gap:3px}.estudio .barra .btn{font-size:14px;padding:7px 11px;min-height:44px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
-    <div class="eyebrow">Ciencias de 5º · The Interaction Function · ronda 4</div>
-    <h1>La cabeza de los sentidos</h1>
-    <p class="mut">Cada órgano, fiel a su imagen del temario. La cabeza se desarma en sus sentidos. Toca uno (Ear, Eye, Nose, Tongue o Skin) y se abre en todas sus piezas. Gírala con el dedo y elige abajo.</p>
+    <div class="eyebrow">Ciencias de 5º · The Interaction Function · ronda 5</div>
+    <h1>El cuerpo en 3D</h1>
+    <p class="mut">Elige arriba qué mirar. Cada figura se mueve sola: gírala con el dedo y di debajo si va así.</p>
   </div>
 
-  <div class="estudio" id="estudio" data-modelo="cabeza.glb">
+  <div class="tabs" role="tablist" aria-label="Figuras">
+    <button class="tab" role="tab" data-tab="esqueleto" aria-selected="true">🦴 El esqueleto <small>nuevo</small></button>
+    <button class="tab" role="tab" data-tab="articulaciones" aria-selected="false">🔩 Las articulaciones <small>nuevo</small></button>
+    <button class="tab" role="tab" data-tab="brazo" aria-selected="false">💪 El brazo <small>nuevo</small></button>
+    <button class="tab" role="tab" data-tab="cabeza" aria-selected="false">🙂 La cabeza <small>ronda 4</small></button>
+  </div>
+
+  <div class="panel" data-panel="esqueleto">
+    <p class="mut">De frente, como en la ficha «The Skeletal System». Se desarma de arriba abajo y salen los diez nombres de la ficha. Toca un hueso y se enciende con su nombre: así será el ejercicio de rotular.</p>
+    <div class="hueco" data-hueco="esqueleto">
+      <div class="estudio" id="estudio2" data-modelo="/_blob/10f134eb28209ace5a213f9cc8636a31" data-modo="esqueleto">
+        <div class="cargando" id="cargando2">Cargando el esqueleto…</div>
+        <div class="rotulos" id="rotulos2"></div>
+        <div class="miga" id="miga2"><b>Skeleton</b></div>
+        <div class="ficha" id="ficha2"></div>
+        <div class="pasos" id="pasos2" hidden><span>1 · Muscle contracts</span><span>2 · Pulls tendon</span><span>3 · Pulls bone</span><span>4 · Movement</span></div>
+        <div class="barra">
+          <button class="btn prin" id="armar2">Desarmar</button>
+          <button class="btn" id="pausa2">⏸ Pausa</button>
+          <button class="btn" id="centrar2">↺ Centrar</button>
+          <span class="pista">Arrastra para girar · pellizca para acercar</span>
+        </div>
+      </div>
+    </div>
+    <section class="dec" data-doc="esqueleto" data-nombre="El esqueleto">
+      <h2>¿Así va el esqueleto?</h2>
+      <div class="vbtns" role="group" aria-label="Decisión sobre el esqueleto">
+        <button class="vb" data-v="si" aria-pressed="false">Sí, adelante</button>
+        <button class="vb" data-v="cambios" aria-pressed="false">Sí, con cambios (escríbelos)</button>
+        <button class="vb" data-v="no" aria-pressed="false">No, otra cosa</button>
+      </div>
+      <label>Detalles que faltan</label>
+      <textarea placeholder="Qué cambiarías: un hueso que no se ve bien, otro orden al desarmar, más grande…"></textarea>
+      <div class="fila"><button class="btn" data-gd>Guardar detalles</button><span class="guardado"></span></div>
+    </section>
+  </div>
+
+  <div class="panel" data-panel="articulaciones" hidden>
+    <p class="mut">Las tres de la ficha «Joints: Where Bones Meet», cada una con su ejemplo. Elige una:</p>
+    <div class="sub" role="group" aria-label="Tipo de articulación">
+      <button class="vb" data-modo="fija" aria-pressed="true">1 · Fixed (skull)</button>
+      <button class="vb" data-modo="semi" aria-pressed="false">2 · Semi-flexible (vertebrae)</button>
+      <button class="vb" data-modo="flexible" aria-pressed="false">3 · Flexible + ligaments (knee)</button>
+    </div>
+    <div class="hueco" data-hueco="articulaciones"></div>
+    <section class="dec" data-doc="articulaciones" data-nombre="Las articulaciones">
+      <h2>¿Así van las articulaciones?</h2>
+      <div class="vbtns" role="group" aria-label="Decisión sobre las articulaciones">
+        <button class="vb" data-v="si" aria-pressed="false">Sí, adelante</button>
+        <button class="vb" data-v="cambios" aria-pressed="false">Sí, con cambios (escríbelos)</button>
+        <button class="vb" data-v="no" aria-pressed="false">No, otra cosa</button>
+      </div>
+      <label>Detalles que faltan</label>
+      <textarea placeholder="Qué cambiarías: la rodilla por el codo, más movimiento, otro color de ligamento…"></textarea>
+      <div class="fila"><button class="btn" data-gd>Guardar detalles</button><span class="guardado"></span></div>
+    </section>
+  </div>
+
+  <div class="panel" data-panel="brazo" hidden>
+    <p class="mut">El brazo derecho visto de lado, como en «How Muscles Create Movement»: al doblarlo, el bíceps se contrae (más corto y gordo) y el tríceps se relaja; al estirarlo, al revés. Arriba a la derecha se encienden los cuatro pasos de la ficha.</p>
+    <div class="hueco" data-hueco="brazo"></div>
+    <section class="dec" data-doc="brazo" data-nombre="El brazo">
+      <h2>¿Así va el brazo?</h2>
+      <div class="vbtns" role="group" aria-label="Decisión sobre el brazo">
+        <button class="vb" data-v="si" aria-pressed="false">Sí, adelante</button>
+        <button class="vb" data-v="cambios" aria-pressed="false">Sí, con cambios (escríbelos)</button>
+        <button class="vb" data-v="no" aria-pressed="false">No, otra cosa</button>
+      </div>
+      <label>Detalles que faltan</label>
+      <textarea placeholder="Qué cambiarías: con piel, más despacio, el tendón más visible…"></textarea>
+      <div class="fila"><button class="btn" data-gd>Guardar detalles</button><span class="guardado"></span></div>
+    </section>
+  </div>
+
+  <div class="panel" data-panel="cabeza" hidden>
+    <p class="mut">La ronda 4, tal cual: cada órgano fiel a su imagen. Toca uno (Ear, Eye, Nose, Tongue o Skin) y se abre en sus piezas.</p>
+    <div class="estudio" id="estudio" data-modelo="/_blob/e44f660c2d98fed07c1ce76a51a20df6">
     <div class="cargando" id="cargando">Cargando la cabeza…</div>
     <div class="rotulos" id="rotulos"></div>
     <div class="miga" id="miga"><b>Head</b></div>
@@ -77,7 +166,7 @@ textarea{width:100%;min-height:64px;font:16px var(--fb);background:#faf9f7;borde
     </div>
   </div>
 
-  <section class="dec" id="d-cabeza">
+  <section class="dec" id="d-cabeza" data-doc="cabeza" data-nombre="La cabeza de los sentidos">
     <h2>¿Así va la cabeza de los sentidos?</h2>
     <p>Encima irán los ejercicios del juego: rotular cada pieza, ordenar el camino de la luz, del sonido o del olor, y ponerlo en marcha.</p>
     <div class="vbtns" role="group" aria-label="Decisión sobre la cabeza de los sentidos">
@@ -89,6 +178,7 @@ textarea{width:100%;min-height:64px;font:16px var(--fb);background:#faf9f7;borde
     <textarea id="t-cabeza" placeholder="Qué cambiarías: una pieza que no se ve bien, más lento, otro color…"></textarea>
     <div class="fila"><button class="btn" data-gd>Guardar detalles</button><span class="guardado"></span></div>
   </section>
+  </div>
 
   <div class="resumen" aria-live="polite">
     <div class="fila" style="justify-content:space-between"><h2>Lo elegido</h2><span class="guardado" id="estado">Conectando con el almacén…</span></div>
@@ -97,7 +187,9 @@ textarea{width:100%;min-height:64px;font:16px var(--fb);background:#faf9f7;borde
 
   <footer class="historial">
     <h2 style="color:var(--ink)">Créditos e historial</h2>
-    <p><b>Modelos 3D:</b> «Body Journey 3D anatomy models», Store Play Studio, derivados de BodyParts3D (© The Database Center for Life Science, CC BY-SA 2.1 JP) y Z-Anatomy (CC BY-SA 4.0); y piezas del oído medio e interno de Z-Anatomy, «The libre 3D atlas of anatomy» (CC BY-SA 4.0). Juntados, cuadrados y recortados para este juego; el conducto auditivo y el trozo de piel están hechos a medida. Esta composición se comparte con la misma licencia, CC BY-SA 4.0.</p>
+    <p><b>Modelos 3D:</b> «Body Journey 3D anatomy models», Store Play Studio, derivados de BodyParts3D (© The Database Center for Life Science, CC BY-SA 2.1 JP) y Z-Anatomy (CC BY-SA 4.0); y piezas del oído medio e interno de Z-Anatomy, «The libre 3D atlas of anatomy» (CC BY-SA 4.0). Juntados, cuadrados y recortados para este juego; el conducto auditivo, el trozo de piel, los cartílagos de la rodilla y del codo, el tendón y los ligamentos están hechos a medida. Esta composición se comparte con la misma licencia, CC BY-SA 4.0.</p>
+    <p><b>Ronda 5 (8-dic):</b> el esqueleto, las articulaciones y el brazo, con los mismos modelos y la misma luz que la cabeza. El esqueleto, de frente como en su ficha, se desarma de arriba abajo con los diez huesos que se rotulan (skull, vertebrae, sternum, ribs, humerus, radius, ulna, pelvis, femur y fibula). Las articulaciones: la fija (los huesos del cráneo encajados por las suturas, que no se mueven), la semiflexible (cinco vértebras con sus discos azules, que se doblan un poco) y la flexible (la rodilla con el cartílago, la cápsula y cuatro ligamentos morados). El brazo, de lado, se dobla y se estira: el bíceps se contrae y el tríceps se relaja, con el tendón y los cuatro pasos de la ficha.</p>
+    <p><b>Ronda 4 (8-dic):</b> cada órgano fiel a su imagen del temario (el ojo, no: se queda como en la ronda 3, aprobado por el padre; el corte que le puse se quitó: «te he dicho que no lo tocaras»); el oído en corte de frente, desarmándose en línea por el camino del sonido; la nariz en corte de perfil con los receptores, el bulbo y el nervio dentro, y el cerebro; la lengua de frente con la boca abierta y las papilas de colores por zonas con sus alimentos; la piel en dos capas con los cuatro receptores y los nervios al cerebro. Fuera lo que no sale en las imágenes (vestíbulo, grasa y pelo). El busto, sin pelo y sobre una peana. El padre eligió «todo pulido»: la beta del juego pasa al jueves.</p>
     <p><b>Ronda 3 (8-dic):</b> la cabeza de los sentidos con modelos anatómicos reales; el padre aprobó los seis puntos: piel casi transparente al desarmar, sin cráneo, el tacto con un trozo de piel cortado, solo el lado izquierdo, nombres en inglés, y el miércoles la cabeza con los órganos y el juego (los arcades y el esqueleto con los músculos, el jueves).</p>
     <p><b>Ronda 2 (8-dic):</b> el oído en 3D hecho por programa. El padre: «sí es el camino, pero quiero más realismo», con un modelo anatómico libre, y una cabeza que se desarme en sus sentidos.</p>
     <p><b>Ronda 1 (7-dic), descartada:</b> una maqueta isométrica de líneas en azul.</p>
@@ -105,38 +197,65 @@ textarea{width:100%;min-height:64px;font:16px var(--fb);background:#faf9f7;borde
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="cuerpo.js"></script>
 <script type="module" src="visor.js"></script>
 <script>
 {
-const $ = (s, r = document) => r.querySelector(s);
-const box = $('#d-cabeza'), ta = $('textarea', box);
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/* pestañas: una figura a la vista; el visor del cuerpo se mueve al hueco de la pestaña elegida */
+const est2 = $('#estudio2');
+const ponModo = (m) => { est2.dataset.modo = m; window.dispatchEvent(new CustomEvent('cuerpo:modo', { detail: m })); };
+let subModo = 'fija';
+function abre(tab) {
+  $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  $$('.panel').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+  const hueco = $(`[data-hueco="${tab}"]`);
+  if (hueco && est2.parentNode !== hueco) hueco.appendChild(est2);
+  if (tab === 'esqueleto' || tab === 'brazo') ponModo(tab);
+  if (tab === 'articulaciones') ponModo(subModo);
+}
+$$('.tab').forEach((b) => b.onclick = () => abre(b.dataset.tab));
+$$('.sub .vb').forEach((b) => b.onclick = () => { subModo = b.dataset.modo; $$('.sub .vb').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); ponModo(subModo); });
+
+/* decisiones: una por figura, cada una en su documento del almacén (elecciones/<figura>) */
 const ETQ = { si: 'Sí, adelante', cambios: 'Sí, con cambios', no: 'No, otra cosa' };
-let DB = null, S = {};
+const cajas = $$('section.dec');
+let DB = null; const S = {};
 function pinta() {
-  box.querySelectorAll('.vb').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S.veredicto)));
-  if (document.activeElement !== ta && ta.value !== (S.detalles || '')) ta.value = S.detalles || '';
-  const r = $('#rlist'); r.innerHTML = '<div class="fila"><span>La cabeza de los sentidos</span><span class="rchip"></span><span class="mut det"></span></div>';
-  const c = $('.rchip', r); if (S.veredicto) c.textContent = ETQ[S.veredicto] || S.veredicto; else { c.classList.add('no'); c.textContent = 'Sin elegir'; }
-  if (S.detalles) $('.det', r).textContent = '«' + S.detalles + '»';
+  const r = $('#rlist'); r.innerHTML = '';
+  for (const box of cajas) {
+    const id = box.dataset.doc, s = S[id] || {}, ta = $('textarea', box);
+    $$('.vb', box).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.veredicto)));
+    if (document.activeElement !== ta && ta.value !== (s.detalles || '')) ta.value = s.detalles || '';
+    const f = document.createElement('div'); f.className = 'fila';
+    f.innerHTML = '<span></span><span class="rchip"></span><span class="mut det"></span>';
+    f.children[0].textContent = box.dataset.nombre;
+    const c = f.children[1]; if (s.veredicto) c.textContent = ETQ[s.veredicto] || s.veredicto; else { c.classList.add('no'); c.textContent = 'Sin elegir'; }
+    if (s.detalles) f.children[2].textContent = '«' + s.detalles + '»';
+    r.appendChild(f);
+  }
   if (DB) $('#estado').textContent = 'Guardado y al día';
 }
 let cola = Promise.resolve();
-function guarda(cambio) {
-  S = { ...S, ...cambio, actualizado: new Date().toISOString() }; pinta();
+function guarda(box, cambio) {
+  const id = box.dataset.doc; S[id] = { ...(S[id] || {}), ...cambio, actualizado: new Date().toISOString() }; pinta();
   const msg = $('.guardado', box);
   if (!DB) { msg.textContent = 'Sin almacén: se ve, pero no se guarda.'; return; }
-  msg.textContent = 'Guardando…'; const datos = { ...S };
-  cola = cola.then(() => DB.collection('elecciones').doc('cabeza').set(datos)).then(() => { msg.textContent = 'Guardado ✓'; }).catch(() => { msg.textContent = 'No se ha podido guardar. Prueba otra vez.'; });
+  msg.textContent = 'Guardando…'; const datos = { ...S[id] };
+  cola = cola.then(() => DB.collection('elecciones').doc(id).set(datos)).then(() => { msg.textContent = 'Guardado ✓'; }).catch(() => { msg.textContent = 'No se ha podido guardar. Prueba otra vez.'; });
 }
-box.querySelectorAll('.vb').forEach((b) => b.onclick = () => guarda({ veredicto: b.dataset.v, detalles: ta.value.trim() }));
-const gd = () => { const v = ta.value.trim(); if (v !== (S.detalles || '')) guarda({ detalles: v }); };
-$('[data-gd]', box).onclick = gd; ta.addEventListener('blur', gd);
+for (const box of cajas) {
+  const ta = $('textarea', box);
+  $$('.vb', box).forEach((b) => b.onclick = () => guarda(box, { veredicto: b.dataset.v, detalles: ta.value.trim() }));
+  const gd = () => { const v = ta.value.trim(); if (v !== ((S[box.dataset.doc] || {}).detalles || '')) guarda(box, { detalles: v }); };
+  $('[data-gd]', box).onclick = gd; ta.addEventListener('blur', gd);
+}
 pinta();
 (async () => {
   const t = setTimeout(() => { if (!DB) $('#estado').textContent = 'Sin almacén: puedes elegir, pero no se guarda.'; }, 10000);
   try { DB = window.claude?.use ? await window.claude.use('db') : null; } catch (e) { DB = null; }
   if (!DB) { clearTimeout(t); $('#estado').textContent = 'Sin almacén: puedes elegir, pero no se guarda.'; return; }
-  DB.collection('elecciones').onSnapshot((snap) => { clearTimeout(t); snap.docs.forEach((d) => { if (d.id === 'cabeza') S = d.data(); }); pinta(); },
+  DB.collection('elecciones').onSnapshot((snap) => { clearTimeout(t); snap.docs.forEach((d) => { S[d.id] = d.data(); }); pinta(); },
     () => { clearTimeout(t); $('#estado').textContent = 'No se ha podido leer el almacén. Recarga más tarde.'; });
 })();
 }
