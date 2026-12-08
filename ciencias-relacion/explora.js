@@ -70,7 +70,7 @@ R.explora = function (fig) {
   app().innerHTML = `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>🔬 Explore the body</h2><button class="btn sec" onclick="home()">🏠 Menú</button></div>
     <p class="sub">Elige una figura, desármala y toca cada pieza para ver qué es. Aquí no hay nota: solo explorar.</p>
     <div class="ex-figs">${EXPLORA.map(([k, ic, n]) => `<button class="chip ex-fig${k === fig ? ' on' : ''}" data-k="${k}" aria-pressed="${k === fig}">${ic} ${n}</button>`).join('')}</div>
-    <div class="fg ex"><div class="fg-3d"></div><div class="fg-panel"><div class="ex-ayuda">👆 <b>Toca una pieza</b> para ver qué es.<br>«Desarmar» la abre en sus piezas${fig === 'esqueleto' && BETA ? ' y «✋ Mover» mueve los brazos y las piernas' : ''}. Gírala con el dedo y acércate con dos dedos o con la rueda del ratón.</div>
+    <div class="fg ex"><div class="fg-3d"></div><div class="fg-panel"><div class="ex-ayuda">👆 <b>Toca una pieza</b> para ver qué es.<br>«Desarmar» la abre en sus piezas${fig === 'esqueleto' ? ' y «✋ Mover» mueve los brazos y las piernas' : ''}. Gírala con el dedo y acércate con dos dedos o con la rueda del ratón.</div>
     <div class="ex-cuenta" id="excta"></div></div></div></div>`;
   app().querySelectorAll('.ex-fig').forEach((b) => { b.onclick = () => { if (b.dataset.k !== fig) R.explora(b.dataset.k); }; });
   const caja = app().querySelector('.fg-3d'), cta = () => { const v = exVistos().length; $('#excta').textContent = `Has descubierto ${v} pieza${v === 1 ? '' : 's'} de ${Object.keys(INFO).length}.`; };
@@ -88,11 +88,11 @@ R.explora = function (fig) {
       const v = exVistos(), nueva = !v.includes(n);
       let xp = '';
       if (nueva) { v.push(n); try { localStorage.setItem('ciencias_relacion_explora', JSON.stringify(v)); } catch (e) { /* sin guardar */ } if (v.length <= EXPLORA_TOPE) { XP += 1; hud(); save(); xp = '<span class="ex-xp">+1 XP · ¡pieza nueva!</span>'; } }
-      // en el móvil, justo debajo de la figura (encima la tapaba casi entera); en tablet y ordenador, sobre la figura
-      const dondePop = matchMedia('(max-width:600px)').matches ? app().querySelector('.fg-panel') : caja;
+      // la ficha va en la columna de al lado (8-dic, el padre: «en la columna azul de la derecha, no dentro del dibujo»); en el móvil, esa columna queda debajo
+      const dondePop = app().querySelector('.fg-panel');
       dondePop.insertAdjacentHTML('afterbegin', `<div class="ex-pop" role="dialog" aria-label="${d[0]}"><button class="ex-x" aria-label="Cerrar">✕</button><h3>${d[0]}</h3><p>${d[1]}</p><p class="es">${d[2]}</p>${xp}</div>`);
       app().querySelector('.ex-x').onclick = () => { app().querySelector('.ex-pop').remove(); if (antes) api.marca(antes, ''); antes = null; };
-      if (dondePop !== caja) app().querySelector('.ex-pop').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (matchMedia('(max-width:899px)').matches) app().querySelector('.ex-pop').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       son('tap'); cta();
     };
   });

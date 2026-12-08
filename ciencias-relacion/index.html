@@ -30,6 +30,22 @@
 .fo-src{display:flex;flex-wrap:wrap;gap:8px}
 .fo-src .chip.used{opacity:.25;pointer-events:none}
 .fo-sol{font-size:15px;color:var(--mut)}
+/* 🔬 Explore the body (8-dic): figura grande, las figuras arriba y la ventanita de cada pieza sobre la figura */
+.ex-figs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.ex-fig.on{background:#fff;color:#1d1b19;box-shadow:0 0 0 3px var(--gold)}
+@media (min-width:900px){.fg.ex{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}.fg.ex .fg-3d{height:min(74vh,720px)}}
+.ex-ayuda{font-size:16px;line-height:1.4}
+.ex-cuenta{font-size:15px;color:var(--mut)}
+.ex-pop{position:absolute;top:10px;right:10px;max-width:min(340px,calc(100% - 20px));background:#fffffff5;color:#1d1b19;border-radius:14px;padding:12px 14px 12px;box-shadow:0 10px 28px -12px #000a;font-size:15px;line-height:1.35;z-index:2}
+.fg-panel .ex-pop{position:relative;top:auto;right:auto;max-width:none;font-size:17px}
+.fg-panel .ex-pop h3{font-size:24px}
+.fg-panel .ex-pop .es{font-size:15px}
+.ex-pop h3{margin:0 26px 6px 0;font-size:19px}
+.ex-pop p{margin:0 0 6px}
+.ex-pop .es{color:#5f5a54;font-size:14px}
+.ex-pop .ex-xp{display:inline-block;font-weight:700;color:#b7791f;font-size:14px}
+.ex-x{position:absolute;top:6px;right:6px;border:0;background:transparent;font-size:18px;cursor:pointer;min-width:36px;min-height:36px}
+.mission[data-k="explora"] .stars{display:none}
 .fo-dst .chip.ok{background:#2ecc71;color:#fff}.fo-dst .chip.bad{background:#e74c3c;color:#fff}
 </style>
 </head>
@@ -47,13 +63,12 @@
    - 8 bloques con nota; rotular el ojo, el oído y el esqueleto vale doble.
    - Cada órgano en tres tiempos sobre la figura 3D realista: mira cómo funciona (se desarma con sus nombres), rotúlalo (toca la
      pieza que se pide) y ordena el camino (la luz, el sonido, el olor, el músculo que tira del hueso).
-   - Ruta de 35 a 40 minutos en un día, intercalando lo difícil y lo fácil. Examen de 20 preguntas en 30 minutos.
+   - Ruta de 40 a 45 minutos en un día, intercalando lo difícil y lo fácil. Examen de 20 preguntas en 30 minutos.
    - La ortografía en inglés cuenta (las mayúsculas, no). Ningún nombre de niño ni del colegio.
    Los bancos de preguntas están en bancos.js (sacados de las diez fichas). Las figuras son las del artefacto, en
    ciencias-relacion/figuras/juego.html, que este juego abre dentro de cada ejercicio. */
 
 /* ================== LAS FIGURAS ================== */
-const BETA=location.pathname.includes('ciencias-relacion-beta'); // en la beta, lo que está en pruebas (8-dic: «✋ Mover» en el esqueleto)
 const FIG_BASE=location.pathname.includes('ciencias-relacion-beta')?'../ciencias-relacion/figuras/':'figuras/';
 // cada figura: qué archivo abre y con qué nombre se llama cada pieza en inglés (n = la pieza en la figura)
 const ROT={
@@ -81,7 +96,7 @@ function abreFigura(caja,cfg,modo,listo){
   // antes de abrir otra, se cierra la anterior del todo (about:blank dispara su «pagehide» y suelta la memoria 3D)
   document.querySelectorAll('iframe[data-fig]').forEach(f=>{try{f.src='about:blank'}catch(e){}f.remove()});
   const fig=ROT[cfg].fig,org=ROT[cfg].org||'';
-  caja.innerHTML=`<iframe data-fig title="Figura 3D" src="${FIG_BASE}juego.html?fig=${fig}&org=${org}&modo=${modo}${BETA?'&mover=1':''}"></iframe><div class="fg-carga">Cargando la figura…</div>`;
+  caja.innerHTML=`<iframe data-fig title="Figura 3D" src="${FIG_BASE}juego.html?fig=${fig}&org=${org}&modo=${modo}&mover=1"></iframe><div class="fg-carga">Cargando la figura…</div>`;
   const fr=caja.querySelector('iframe'),t0=Date.now();
   fr.addEventListener('load',()=>{const c=caja.querySelector('.fg-carga');if(c&&!c.textContent.startsWith('No '))c.hidden=true});
   const mira=setInterval(()=>{if(!fr.isConnected){clearInterval(mira);return}
@@ -153,13 +168,14 @@ const PASOS={
 };
 
 /* ================== DATOS DE LOS BLOQUES ================== */
-const BLOCKS=[{k:'inter',n:'The interaction function',w:1},{k:'ojo',n:'Sight: the eye',w:2},{k:'oido',n:'Hearing: the ear',w:2},{k:'nariz',n:'Smell and taste',w:1},
+const BLOCKS=[{k:'inter',n:'The interaction function',w:1},{k:'ojo',n:'Sight: the eye',w:2},{k:'oido',n:'Hearing: the ear',w:2},{k:'nariz',n:'Smell: the nose',w:1},{k:'lengua',n:'Taste: the tongue',w:1},
  {k:'piel',n:'Touch: the skin',w:1},{k:'hueso',n:'The skeleton and the joints',w:2},{k:'musc',n:'Muscles and tendons',w:1},{k:'habito',n:'Healthy habits',w:1}];
-const MIC=[['inter','⚡'],['ojo','👁️'],['oido','👂'],['nariz','👃'],['piel','✋'],['hueso','🦴'],['musc','💪'],['habito','🍎'],['exam','👑'],['arcade','🎮']];
+const MIC=[['inter','⚡'],['ojo','👁️'],['oido','👂'],['nariz','👃'],['lengua','👅'],['piel','✋'],['hueso','🦴'],['musc','💪'],['habito','🍎'],['exam','👑'],['arcade','🎮']];
 const MIRA={
  ojo:{q:'👁️ How the eye works',puntos:['Light goes in through the <b>cornea</b> and the <b>pupil</b> (the hole in the <b>iris</b>).','The <b>lens</b> focuses the light on the <b>retina</b>.','The retina turns light into nerve impulses.','The <b>optic nerve</b> carries the images to the brain.']},
  oido:{q:'👂 How the ear works',puntos:['The <b>outer ear (pinna)</b> and the <b>ear canal</b> funnel the sound waves.','The <b>eardrum</b> vibrates.','The <b>hammer, anvil and stirrup</b> multiply the vibrations.','The <b>cochlea</b> turns them into nerve messages and the <b>auditory nerve</b> takes them to the brain.']},
- nariz:{q:'👃 How we smell',puntos:['Air carries chemical particles into the <b>nasal cavity</b>.','The <b>olfactory bulb</b> detects them.','It sends smell signals to the brain.','Smell and taste work together: with a blocked nose, food has less taste.']},
+ nariz:{q:'👃 How we smell',puntos:['Air carries chemical particles into the <b>nasal cavity</b>.','The <b>olfactory bulb</b> detects them.','It sends smell signals to the brain.']},
+ lengua:{q:'👅 How we taste',puntos:['The tongue is covered in <b>taste buds</b>.','There are 5 basic flavours: <b>sweet</b>, <b>salty</b>, <b>sour</b>, <b>bitter</b> and <b>umami</b>.','Smell and taste work together: with a blocked nose you cannot taste food properly.']},
  tacto:{q:'✋ The skin, the largest organ',puntos:['<b>Epidermis</b>: the protective outer layer.','<b>Dermis</b>: the inner layer, with the receptors.','Receptors detect <b>temperature</b>, <b>texture</b>, <b>pressure</b> and <b>pain</b>.','The nerves take the message to the brain.']},
  fija:{q:'🔩 Fixed joints',puntos:['The bones of the <b>skull</b> fit together like a puzzle.','They do <b>not move</b>: a fixed joint.']},
  semi:{q:'🔩 Semi-flexible joints',puntos:['Between the <b>vertebrae</b> there are flexible discs.','They allow <b>very small movements</b>.']},
@@ -179,8 +195,8 @@ const R={
    ...pick(SENT_MC,2).map(test),...pick(INTER_ESCRIBE,2).map(escribe),...pick(SENT_ESCRIBE,2).map(escribe)],'inter',R.inter,'⚡')},
  ojo(){runSteps('👁️ Sight: the eye',[mira('ojo'),rotula('ojo',5),ordena(OJO_ORDEN,'ojo'),...pick(OJO_MC,3).map(test),...pick(OJO_ESCRIBE,3).map(escribe)],'ojo',R.ojo,'👁️')},
  oido(){runSteps('👂 Hearing: the ear',[mira('oido'),rotula('oido',6),ordena(OIDO_ORDEN,'oido'),...pick(OIDO_MC,3).map(test),...pick(OIDO_ESCRIBE,3).map(escribe)],'oido',R.oido,'👂')},
- nariz(){runSteps('👃 Smell and taste',[mira('nariz'),ordena(NARIZ_ORDEN,'nariz'),rotula('lengua',5),S('bins',pick(GUSTO_BINS,1)[0],'Arrastra cada alimento a su sabor'),
-   ...pick(NARIZ_MC,2).map(test),...pick(GUSTO_MC,2).map(test),...pick(NARIZ_ESCRIBE,1).map(escribe),...pick(GUSTO_ESCRIBE,2).map(escribe)],'nariz',R.nariz,'👃')},
+ nariz(){runSteps('👃 Smell: the nose',[mira('nariz'),rotula('nariz',3),ordena(NARIZ_ORDEN,'nariz'),...pick(NARIZ_MC,3).map(test),...pick(NARIZ_ESCRIBE,2).map(escribe)],'nariz',R.nariz,'👃')},
+ lengua(){runSteps('👅 Taste: the tongue',[mira('lengua'),rotula('lengua',5),S('bins',pick(GUSTO_BINS,1)[0],'Arrastra cada alimento a su sabor'),...pick(GUSTO_MC,3).map(test),...pick(GUSTO_ESCRIBE,2).map(escribe)],'lengua',R.lengua,'👅')},
  piel(){runSteps('✋ Touch: the skin',[mira('tacto'),rotula('tacto',4),S('bins',pick(PIEL_BINS,1)[0],'¿Qué receptor lo nota?'),...pick(PIEL_MC,3).map(test),...pick(PIEL_ESCRIBE,3).map(escribe)],'piel',R.piel,'✋')},
  hueso(){runSteps('🦴 The skeleton and the joints',[rotula('esqueleto',6),mira(pick(['fija','semi','flexible'],1)[0]),rotula('flexible',3),S('lines',pick(HUESO_LINES,1)[0],'Toca uno y luego su pareja'),
    S('bins',pick(ARTIC_BINS,1)[0],'Fija, semiflexible o flexible'),...pick(HUESO_MC,2).map(test),...pick(ARTIC_MC,2).map(test),...pick(HUESO_ESCRIBE,3).map(escribe),...pick(ARTIC_ESCRIBE,2).map(escribe)],'hueso',R.hueso,'🦴')},
@@ -188,10 +204,11 @@ const R={
    ...pick(MUSC_MC,2).map(test),...pick(BRAZO_MC,2).map(test),...pick(MUSC_ESCRIBE,2).map(escribe),...pick(BRAZO_ESCRIBE,2).map(escribe)],'musc',R.musc,'💪')},
  habito(){runSteps('🍎 Healthy habits',[...pick(HABITO_SWIPE,5).map(x=>S('swipe',x,'Desliza: derecha si es verdad, izquierda si no')),...pick(HABITO_MC,3).map(test),...pick(HABITO_ESCRIBE,3).map(escribe)],'habito',R.habito,'🍎')},
 };
-// la ruta: un día de 35 a 40 minutos, intercalando lo difícil y lo fácil (el padre, 8-dic)
+// la ruta: un día de 40 a 45 minutos (42; 8-dic: la nariz y la lengua, por separado), intercalando lo difícil y lo fácil (el padre, 8-dic)
 const ROUTE_ST=[
- {k:'ojo',n:'The eye',ic:'👁️',min:6},{k:'inter',n:'The interaction function',ic:'⚡',min:4},{k:'oido',n:'The ear',ic:'👂',min:6},{k:'piel',n:'The skin',ic:'✋',min:4},
- {k:'hueso',n:'Skeleton and joints',ic:'🦴',min:7},{k:'habito',n:'Healthy habits',ic:'🍎',min:3},{k:'musc',n:'Muscles and tendons',ic:'💪',min:6},{k:'nariz',n:'Smell and taste',ic:'👃',min:4}];
+ {k:'ojo',n:'The eye',ic:'👁️',min:6},{k:'inter',n:'The interaction function',ic:'⚡',min:4},{k:'oido',n:'The ear',ic:'👂',min:6},{k:'nariz',n:'Smell: the nose',ic:'👃',min:3},
+ {k:'hueso',n:'Skeleton and joints',ic:'🦴',min:7},{k:'piel',n:'The skin',ic:'✋',min:4},{k:'musc',n:'Muscles and tendons',ic:'💪',min:6},{k:'lengua',n:'Taste: the tongue',ic:'👅',min:3},
+ {k:'habito',n:'Healthy habits',ic:'🍎',min:3}];
 
 /* ================== EXAMEN: test, escribir, rotular en la figura y ordenar ================== */
 const TODO_MC=()=>[...INTER_MC,...SENT_MC,...OJO_MC,...OIDO_MC,...NARIZ_MC,...GUSTO_MC,...PIEL_MC,...HUESO_MC,...ARTIC_MC,...MUSC_MC,...BRAZO_MC,...HABITO_MC];
@@ -228,12 +245,15 @@ const JUEGO={
    ['#','👁️ The senses'],
    ['ojo','👁️','Sight: the eye','Label it and follow the light'],
    ['oido','👂','Hearing: the ear','Label it and follow the sound'],
-   ['nariz','👃','Smell and taste','The nose and the tongue'],
+   ['nariz','👃','Smell: the nose','Label it and follow the smell'],
+   ['lengua','👅','Taste: the tongue','The five flavours'],
    ['piel','✋','Touch: the skin','Epidermis, dermis and receptors'],
    ['#','🦴 The locomotor system'],
    ['hueso','🦴','Skeleton and joints','The ten bones and three joints'],
    ['musc','💪','Muscles and tendons','Biceps, triceps and tendons'],
    ['habito','🍎','Healthy habits','Look after your body'],
+   ['#','🔬 Explore'],
+   ['explora','🔬','Explore the body','Take the figures apart and touch each piece · sin nota'],
    ['#','👑 Examen'],
    ['exam','👑','EXAMEN FINAL','20 preguntas · 30 minutos'],
    ['#','🎮 Arcade'],
@@ -259,7 +279,7 @@ const JUEGO={
  }},
  examenPropio,
  pasos:PASOS,
- ruta:{facil:true,minutos:'35 a 40',partes:[],estacion(){},textoFin:'Repasa lo que tengas en amarillo o en rojo y después haz el examen final: 20 preguntas en 30 minutos.'},
+ ruta:{facil:true,minutos:'40 a 45',partes:[],estacion(){},textoFin:'Repasa lo que tengas en amarillo o en rojo y después haz el examen final: 20 preguntas en 30 minutos.'},
  arcade:{
   /* El arcade propio (Impulso nervioso y Arma el esqueleto) llega después de la beta (el padre, 8-dic: «puede llegar el viernes»).
      Mientras, los cuatro modos comunes del motor con las preguntas del tema */
@@ -270,6 +290,7 @@ const JUEGO={
  },
 };
 </script>
+<script src="explora.js?v=1"></script>
 <script src="../motor/piel.js?v=35"></script>
 <script src="../motor/motor.js?v=36"></script>
 </body>

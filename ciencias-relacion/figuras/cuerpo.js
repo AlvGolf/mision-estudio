@@ -66,7 +66,7 @@ if (!gltf) { document.getElementById('cargando2').textContent = 'No se ha podido
 const mallas = []; gltf.scene.traverse((o) => { if (o.isMesh) mallas.push(o); });
 for (const m of mallas) {
   const n = m.name.replace(/\.\d+$/, '').replace(/_\d+$/, (x) => (/^(esq_vert|esq_disco)/.test(m.name) ? x : ''));
-  m.name = n; m.material = matDe(n).clone(); m.castShadow = n !== 'art_capsula'; m.receiveShadow = true;
+  m.name = n; m.material = matDe(n).clone(); m.userData.col0 = m.material.color.getHex(); m.castShadow = n !== 'art_capsula'; m.receiveShadow = true;
   m.updateWorldMatrix(true, false); m.geometry.applyMatrix4(m.matrixWorld); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1);
   m.geometry.computeBoundingBox(); m.userData.bb = m.geometry.boundingBox.clone(); m.userData.c = m.userData.bb.getCenter(new THREE.Vector3());
   raiz.add(m); mapa[n] = m;
@@ -250,8 +250,8 @@ const medioDe = (n, desde, hasta) => { // el centro de la parte del hueso entre 
 };
 const MIEMBROS = [], poseDe = {};
 for (const L of ['D', 'I']) {
-  MIEMBROS.push({ sup: ['esq_humero' + L], inf: ['esq_radio' + L, 'esq_cubito' + L, 'esq_mano' + L], p1: medioDe('esq_humero' + L, 0.93, 1), p2: medioDe('esq_humero' + L, 0, 0.05), max1: 3.0, max2: 2.5, signo: -1 });
-  MIEMBROS.push({ sup: ['esq_femur' + L, 'esq_rotula' + L], inf: ['esq_tibia' + L, 'esq_perone' + L, 'esq_pie' + L], p1: medioDe('esq_femur' + L, 0.96, 1), p2: medioDe('esq_femur' + L, 0, 0.05), max1: 2.0, max2: 2.4, signo: 1 });
+  MIEMBROS.push({ sup: ['esq_humero' + L], inf: ['esq_radio' + L, 'esq_cubito' + L, 'esq_mano' + L], p1: medioDe('esq_humero' + L, 0.93, 1), p2: medioDe('esq_humero' + L, 0, 0.05), max1: 3.1, max2: 2.5, signo: -1 });
+  MIEMBROS.push({ sup: ['esq_femur' + L, 'esq_rotula' + L], inf: ['esq_tibia' + L, 'esq_perone' + L, 'esq_pie' + L], p1: medioDe('esq_femur' + L, 0.96, 1), p2: medioDe('esq_femur' + L, 0, 0.05), max1: 2.3, max2: 2.4, signo: 1 });
 }
 MIEMBROS.forEach((m) => { m.q = new THREE.Quaternion(); m.a = 0; m.eje = m.p2.clone().sub(m.p1).normalize(); m.sup.forEach((n) => { poseDe[n] = { m, inf: false }; }); m.inf.forEach((n) => { poseDe[n] = { m, inf: true }; }); });
 const reposo = () => MIEMBROS.forEach((m) => { m.q.identity(); m.a = 0; });
@@ -278,41 +278,63 @@ function ponMover(v) {
 if (btnMover) btnMover.onclick = () => ponMover(!moverOn);
 const aRaiz = (w) => w.clone().sub(raiz.position).multiplyScalar(0.01); // de la escena al modelo (metros)
 const enPantalla = (x) => { const v = mundo(x).project(camera); return [(v.x + 1) / 2 * caja.clientWidth, (1 - v.y) / 2 * caja.clientHeight]; };
+// 8-dic, segunda vuelta (el padre: «el hombro o la cadera no se pueden mover; los movimientos son un poco limitados»):
+// - el hombro también se coge por el omóplato o la clavícula, y la cadera por la pelvis (por el lado más cercano);
+// - el hombro y la cadera giran siguiendo al dedo alrededor de la articulación, aunque se agarre muy cerca de ella;
+// - al tirar de la mano, el antebrazo, el pie o la espinilla se mueve todo el miembro, como una cadena: el codo o la rodilla
+//   se doblan lo que haga falta (solo hacia su lado) y el hombro o la cadera apuntan hacia el dedo.
 renderer.domElement.addEventListener('pointerdown', (e) => {
   if (agarre) { agarre = null; return; } // un segundo dedo: es un pellizco para el zoom
   if (!moverOn || modo !== 'esqueleto') return;
   const r = renderer.domElement.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ptr, camera);
-  const hit = ray.intersectObjects(MODOS.esqueleto.piezas.map((n) => mapa[n]).filter((o) => o.visible), false)[0];
-  const d = hit && poseDe[hit.object.name]; if (!d) return;
-  // el punto agarrado, en el sitio de reposo del hueso
-  agarre = { ...d, id: e.pointerId, x: hit.object.worldToLocal(hit.point.clone()) };
+  const hit = ray.intersectObjects(MODOS.esqueleto.piezas.map((n) => mapa[n]).filter((o) => o.visible), false)[0]; if (!hit) return;
+  const n = hit.object.name, x = hit.object.worldToLocal(hit.point.clone()); // el punto agarrado, en el sitio de reposo del hueso
+  let d = poseDe[n];
+  const hombro = /^esq_(escapula|clavicula)([DI])$/.exec(n);
+  if (!d && hombro) d = { m: poseDe['esq_humero' + hombro[2]].m, inf: false };
+  if (!d && n === 'esq_pelvis') { const D = poseDe.esq_femurD.m, I = poseDe.esq_femurI.m; d = { m: x.distanceTo(D.p1) < x.distanceTo(I.p1) ? D : I, inf: false }; }
+  if (!d) return;
+  agarre = { ...d, id: e.pointerId, x };
 });
 const plano = new THREE.Plane(), corte = V();
+// dónde está el dedo, en el plano de la pantalla que pasa por la articulación (en metros del modelo)
+const dedoEn = (sx, sy, r, piv) => {
+  ptr.set(sx / r.width * 2 - 1, -(sy / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
+  plano.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()), mundo(piv));
+  return ray.ray.intersectPlane(plano, corte) ? aRaiz(corte) : null;
+};
+const topeHombro = (m, nq) => { const ang = m.eje.clone().applyQuaternion(nq).angleTo(m.eje); if (ang > m.max1) nq.slerpQuaternions(new THREE.Quaternion(), nq, m.max1 / ang); return nq; };
 addEventListener('pointermove', (e) => {
   if (!agarre || e.pointerId !== agarre.id) return;
-  const { m, inf, x } = agarre, r = renderer.domElement.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const { m, inf, x } = agarre, r = renderer.domElement.getBoundingClientRect();
   const dy = mapa[m.sup[0]].position.y - colocado(m, false, V(0, 0, 0)).y; // lo que está subido o bajado al desarmar
+  const piv = m.p1.clone().add(V(0, dy, 0)), dedo = dedoEn(e.clientX - r.left, e.clientY - r.top, r, piv);
+  if (!dedo) return;
+  const hacia = dedo.clone().sub(piv);
   if (!inf) {
-    // hombro o cadera: el punto agarrado va hacia el dedo, en el plano de la pantalla que pasa por la articulación
-    const piv = m.p1.clone().add(V(0, dy, 0));
-    ptr.set(sx / r.width * 2 - 1, -(sy / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
-    plano.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()), mundo(piv));
-    if (!ray.ray.intersectPlane(plano, corte)) return;
-    const quiere = aRaiz(corte).sub(piv).normalize(), ahora = colocado(m, false, x).sub(m.p1).normalize();
-    if (quiere.lengthSq() < 0.5 || ahora.lengthSq() < 0.5) return;
-    const nq = new THREE.Quaternion().setFromUnitVectors(ahora, quiere).multiply(m.q);
-    const ang = m.eje.clone().applyQuaternion(nq).angleTo(m.eje);
-    if (ang > m.max1) nq.slerpQuaternions(new THREE.Quaternion(), nq, m.max1 / ang);
-    m.q.copy(nq);
+    // hombro o cadera: lo agarrado apunta hacia el dedo. Si se coge lejos de la articulación (el húmero, el fémur), ese punto va al dedo;
+    // si se coge en ella (el omóplato, la clavícula, la pelvis), es el brazo o la pierna entera la que apunta al dedo.
+    // Muy cerca de la articulación no se cuenta: daría saltos
+    if (hacia.length() < 0.025) return;
+    const lejos = x.distanceTo(m.p1) > 0.04, punta = lejos ? x : m.p2;
+    const ahora = punta.clone().sub(m.p1).applyQuaternion(m.q);
+    if (ahora.lengthSq() < 1e-6) return;
+    const nq = new THREE.Quaternion().setFromUnitVectors(ahora.normalize(), hacia.normalize()).multiply(m.q);
+    m.q.copy(topeHombro(m, nq));
   } else {
-    // codo o rodilla: el ángulo de la bisagra que deja el punto agarrado más cerca del dedo
-    let mejor = m.a, d0 = Infinity; const p = V();
-    for (let a = 0; a <= m.max2 + 1e-6; a += 0.035) {
-      colocado(m, true, x, m.q, a, p); p.y += dy; const [px, py] = enPantalla(p), d = (px - sx) ** 2 + (py - sy) ** 2;
-      if (d < d0) { d0 = d; mejor = a; }
+    // mano, antebrazo, pie o espinilla: la cadena entera. Primero, cuánto se dobla el codo o la rodilla para que el punto agarrado
+    // quede a la distancia del dedo (sin saltos: a igualdad, lo más parecido a como estaba); después, el hombro o la cadera apuntan al dedo
+    const dist = hacia.length(), arriba = m.p2.clone().sub(m.p1), w = V(); let mejor = m.a, c0 = Infinity;
+    for (let a = 0; a <= m.max2 + 1e-6; a += 0.02) {
+      w.copy(x).sub(m.p2).applyQuaternion(qBis.setFromAxisAngle(EJE_X, m.signo * a)).add(arriba);
+      const c = Math.abs(w.length() - dist) + 0.004 * Math.abs(a - m.a);
+      if (c < c0) { c0 = c; mejor = a; }
     }
-    m.a = mejor;
+    const ahora = x.clone().sub(m.p2).applyQuaternion(qBis.setFromAxisAngle(EJE_X, m.signo * mejor)).add(arriba).applyQuaternion(m.q);
+    if (ahora.lengthSq() < 1e-6 || dist < 1e-4) return;
+    const nq = new THREE.Quaternion().setFromUnitVectors(ahora.normalize(), hacia.normalize()).multiply(m.q);
+    m.q.copy(topeHombro(m, nq)); m.a = mejor;
   }
 });
 const suelta = (e) => { if (agarre && e.pointerId === agarre.id) agarre = null; };
@@ -328,7 +350,11 @@ const PZ = {
   semi: [{ n: 'Vertebrae', mallas: () => lumbar.map((x) => mapa[x]) }, { n: 'Flexible disc', mallas: () => discosL.map((x) => mapa[x]) }],
   fija: [{ n: 'Skull bones', mallas: () => craneo.map((x) => mapa[x]) }],
 };
-const enciende = (n, c) => { const p = (PZ[modo] || []).find((x) => x.n === n); if (!p) return; p.mallas().forEach((m) => { m.material.emissive.setHex(c || 0); m.material.emissiveIntensity = c ? 0.5 : 0; }); };
+// al explorar, la pieza tocada se marca más fuerte (8-dic, el padre: en los huesos claros apenas se notaba)
+const EXPLORANDO = new URLSearchParams(location.search).get('modo') === 'explora', FUERTE = EXPLORANDO ? 1.1 : 0.5;
+const enciende = (n, c) => { const p = (PZ[modo] || []).find((x) => x.n === n); if (!p) return; p.mallas().forEach((m) => { m.material.emissive.setHex(c || 0); m.material.emissiveIntensity = c ? FUERTE : 0;
+  // y se pinta de naranja: el brillo solo, en un hueso casi blanco, apenas se ve
+  if (EXPLORANDO && m.userData.col0 !== undefined) m.material.color.setHex(c ? 0xf2a33a : m.userData.col0); }); };
 
 /* ---------- cada fotograma ---------- */
 function resize() { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 600 ? 42 : 32; camera.updateProjectionMatrix(); }
@@ -459,7 +485,7 @@ window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abi
 {
   const P = new URLSearchParams(location.search), FIG = P.get('fig'), USO = P.get('modo');
   if (FIG && MODOS[FIG]) { ponModo(FIG); auto = USO !== 'rotula' && USO !== 'explora' && !quieto; } // al explorar no se mueve sola: lo hace el niño
-  // «✋ Mover», de momento solo en la beta (?mover=1) y en el esqueleto
+  // «✋ Mover», en el esqueleto (?mover=1, lo pone el juego; el artefacto no lo lleva)
   if (btnMover) btnMover.hidden = !(FIG === 'esqueleto' && P.get('mover'));
   const piezasJ = () => PZ[modo] || [];
   const centroP = (p) => { const b = new THREE.Box3(); p.mallas().forEach((m) => { m.updateWorldMatrix(true, false); b.expandByObject(m); }); const v = b.getCenter(V()).project(camera);

@@ -304,7 +304,9 @@ function enfoca(k) {
 
 /* ---------- en el juego (juego.html?org=…&modo=…): rótulos que se filtran y piezas que se encienden ---------- */
 let filtroRot = null; const marcas = new Map();
-const brilla = (n, c) => { const p = piezas.find((x) => x.n === n); if (!p) return; p.m.traverse((o) => { if (o.material && o.material.emissive) { o.material.emissive.setHex(c || 0); o.material.emissiveIntensity = c ? 0.55 : 0; } }); };
+// al explorar, la pieza tocada se marca más fuerte (8-dic, el padre: en los huesos claros apenas se notaba)
+const FUERTE = new URLSearchParams(location.search).get('modo') === 'explora' ? 1.1 : 0.55;
+const brilla = (n, c) => { const p = piezas.find((x) => x.n === n); if (!p) return; p.m.traverse((o) => { if (o.material && o.material.emissive) { o.material.emissive.setHex(c || 0); o.material.emissiveIntensity = c ? FUERTE : 0; } }); };
 
 /* ---------- estados ---------- */
 let nivel = 'cabeza', abiertoC = 0, metaC = 0, abiertoO = 0, metaO = 0, auto = !quieto, t0 = performance.now(), fase = 0;
@@ -395,7 +397,7 @@ window.__cabeza = { para: () => { auto = false; }, meta, entra, nivel: () => niv
     metaC = abiertoC = 1; fase = 1; nivel = ORG; auto = MODO === 'mira'; t0 = performance.now();
     miga.innerHTML = `<b>${ORGANOS[ORG].n}</b>`; btnVolver.hidden = true;
     enfoca(ORG); if (viaje) viaje.ms = 1;
-    metaO = abiertoO = MODO === 'mira' ? 0 : 1; btnArmar.textContent = metaO ? 'Montar' : 'Desarmar';
+    metaO = abiertoO = MODO === 'mira' || MODO === 'explora' ? 0 : 1; // al explorar, armado: lo desarma el niño (8-dic) btnArmar.textContent = metaO ? 'Montar' : 'Desarmar';
   }
   const deOrg = () => piezas.filter((p) => p.org === nivel && p.nombre);
   // tocar: la pieza bajo el dedo; si no hay ninguna justo ahí, la más cercana en pantalla (las piezas pequeñas del oído)
