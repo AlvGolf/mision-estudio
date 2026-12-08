@@ -1,0 +1,24 @@
+{
+ "juego": "ciencias-relacion",
+ "asignatura": "Ciencias Naturales (Natural Science, en inglés)",
+ "curso": "5º",
+ "examen": "-",
+ "fuente": "Diez fichas del cole (The Interaction Function & Coordination), 7-dic-2026. Sin fecha de examen: el padre lo quiere listo para el 9-dic. La «Mission 1: The Alarm Clock Scenario» de la primera ficha no entra (el padre, 7-dic).",
+ "puntos": [
+  {"id": "interaccion", "punto": "The Interaction Function: detect changes in the environment and react to them. Three stages: stimulus (a change we detect: a loud sound, a flash of light, hot temperature), coordination (brain and nervous system receive the message, decide and send orders to the muscles) and response (the action of the motor system: jumping, running, smiling)", "test": "INTER_MC", "escribir": "INTER_ESCRIBE", "ordenar": "INTER_ORDEN"},
+  {"id": "cadena", "punto": "The chain: stimulus → receptor (senses) → coordinator (brain) → effector (muscles, locomotor system) → response", "test": "INTER_MC", "escribir": "INTER_ESCRIBE", "ordenar": "INTER_ORDEN"},
+  {"id": "organos", "punto": "Sensory organs: specialized receptors turn stimuli into electrical signals called nerve impulses", "test": "SENT_MC", "escribir": "SENT_ESCRIBE", "ordenar": "-"},
+  {"id": "vista", "punto": "Sight: the eye. Cornea & lens (clear covers that focus the light), iris (coloured part, controls how much light enters), pupil (dark opening in the centre of the iris), retina (screen at the back, turns light into impulses), optic nerve (cable that carries the images to the brain)", "test": "OJO_MC", "escribir": "OJO_ESCRIBE", "ordenar": "OJO_ORDEN"},
+  {"id": "oido", "punto": "Hearing: the ear. Outer ear (pinna & ear canal: funnels sound waves), eardrum (thin membrane that vibrates), ossicles (hammer, anvil, stirrup: multiply the vibrations), cochlea (liquid-filled spiral: vibrations into nerve messages), auditory nerve (to the brain)", "test": "OIDO_MC", "escribir": "OIDO_ESCRIBE", "ordenar": "OIDO_ORDEN"},
+  {"id": "olfato", "punto": "Smell: the nose. Air carries chemical particles into the nasal cavity; the olfactory bulb detects them and sends smell signals to the brain", "test": "NARIZ_MC", "escribir": "NARIZ_ESCRIBE", "ordenar": "NARIZ_ORDEN"},
+  {"id": "gusto", "punto": "Taste: the tongue is covered in taste buds; 5 basic flavours (sweet, salty, sour, bitter, umami). Smell and taste work together: with a blocked nose you cannot taste food properly", "test": "GUSTO_MC", "escribir": "GUSTO_ESCRIBE", "ordenar": "-"},
+  {"id": "tacto", "punto": "Touch: the skin, the largest organ. Epidermis (protective outer layer), dermis (inner layer with receptors). Receptors detect temperature (hot/cold), texture (rough/smooth), pressure and pain", "test": "PIEL_MC", "escribir": "PIEL_ESCRIBE", "ordenar": "-"},
+  {"id": "esqueleto", "punto": "The skeleton: 206 bones in an adult; three jobs: support (keeps us upright), protection (skull → brain, ribcage → heart and lungs) and movement (levers that muscles pull on)", "test": "HUESO_MC", "escribir": "HUESO_ESCRIBE", "ordenar": "-"},
+  {"id": "huesos", "punto": "Label the skeleton: skull, vertebrae / spine, sternum, ribs, humerus, radius, ulna, pelvis, femur, fibula", "test": "HUESO_ROTULA", "escribir": "HUESO_ESCRIBE", "ordenar": "-"},
+  {"id": "articulaciones", "punto": "Joints, where bones meet: fixed (no movement: skull), semi-flexible (very small movement: vertebrae), flexible (wide movement: elbow, shoulder, knee). Ligaments: tough, elastic bands that connect bone to bone", "test": "ARTIC_MC", "escribir": "ARTIC_ESCRIBE", "ordenar": "-"},
+  {"id": "musculos", "punto": "Muscles: soft, elastic organs that contract (shorten) and relax (lengthen). Pectorals, abdominals, biceps, triceps, quadriceps, calves", "test": "MUSC_MC", "escribir": "MUSC_ESCRIBE", "ordenar": "-"},
+  {"id": "antagonistas", "punto": "Antagonistic pairs: to bend (flex) the elbow the biceps contracts and the triceps relaxes; to straighten (extend) it the triceps contracts and the biceps relaxes", "test": "BRAZO_MC", "escribir": "BRAZO_ESCRIBE", "ordenar": "-"},
+  {"id": "tendones", "punto": "Tendons: strong, non-elastic cords that connect muscle to bone. Muscle contracts → pulls the tendon → pulls the bone → movement", "test": "MUSC_MC", "escribir": "MUSC_ESCRIBE", "ordenar": "TENDON_ORDEN"},
+  {"id": "habitos", "punto": "Healthy habits: backpack on both shoulders and back straight; protective gear (helmet, elbow and knee pads); calcium and vitamin D (milk, yoghurt, cheese, eggs, leafy greens, fish, sunlight); keep the volume low; don't look at the sun, screen breaks; warm up before sport", "test": "HABITO_MC", "escribir": "HABITO_ESCRIBE", "ordenar": "-"}
+ ]
+}

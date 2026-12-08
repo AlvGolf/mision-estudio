@@ -12,4 +12,3 @@ Claude Code y el Claude de la app trabajan en el mismo repositorio. Este archivo
 
 | Juego (carpeta) | Quién | Desde | Qué está haciendo |
 |---|---|---|---|
-| ciencias-relacion (juego nuevo) | Claude Code | 7-dic | Ciencias de 5º: temario, artefacto de diseño y beta |
