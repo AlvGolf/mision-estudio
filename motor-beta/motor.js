@@ -393,7 +393,10 @@ function chooser(title,sub,parts,run){
    Quien ya lo tenía abierto por la regla de antes (nota en todos los bloques) lo conserva: no se quita nada. */
 if(!ARCAMIG){ARCAMIG=true;if(finalNota().miss===0)ARCA=true;save()}   /* una sola vez, al llegar esta versión */
 /* 25-nov: también se abre con nota en todos los bloques y el examen hecho, aunque el examen se haya hecho desde su tarjeta y no como última estación de la ruta */
-function arcadeCerrado(){if(!ARCA&&finalNota().miss===0&&(nota('exam')!=null||Object.keys(EXV).length||!JUEGO.examen)){ARCA=true;save()}return !(JUEGO.arcade&&JUEGO.arcade.abierto)&&!/-beta\//.test(location.pathname)&&!ARCA} /* JUEGO.arcade.abierto (26-nov, «La ropa» de 2º): abierto desde el primer día también en la normal */
+/* Atajo del padre (8-dic: «una forma de entrar en el arcade sin tener que hacer toda la prueba»): con ?arcade en la dirección,
+   el arcade se abre en esa visita. No lo desbloquea para siempre ni toca el progreso; solo lo usa quien conoce la dirección */
+const ATAJO_ARCADE=/[?&]arcade(=|&|$)/.test(location.search);
+function arcadeCerrado(){if(ATAJO_ARCADE)return false;if(!ARCA&&finalNota().miss===0&&(nota('exam')!=null||Object.keys(EXV).length||!JUEGO.examen)){ARCA=true;save()}return !(JUEGO.arcade&&JUEGO.arcade.abierto)&&!/-beta\//.test(location.pathname)&&!ARCA} /* JUEGO.arcade.abierto (26-nov, «La ropa» de 2º): abierto desde el primer día también en la normal */
 /* El arcade bloqueado y el examen final, comunes a todos los juegos */
 Object.assign(R,{
  arcade(){
@@ -1428,9 +1431,10 @@ function rutaSuite(){try{if(typeof ROUTE_ST=='undefined'||!ROUTE_ST.length)retur
 rutaSuite();
 /* Desde el menú de la suite (22-nov): «?ruta=1» entra directo en la estación que toca; «?examen=1», al examen final.
    Se usa una sola vez (se quita de la dirección) y solo cuando el niño ya ha dicho su nombre. */
-function irDirecto(){const q=new URLSearchParams(location.search),ruta=q.has('ruta')||q.has('vuelta'),ex=q.has('examen');if(!ruta&&!ex)return false;
+function irDirecto(){const q=new URLSearchParams(location.search),ruta=q.has('ruta')||q.has('vuelta'),ex=q.has('examen'),arc=q.has('arcade');if(!ruta&&!ex&&!arc)return false;
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(ex){R.exam();return true}
+  if(arc){R.arcade();return true}
   if(q.has('vuelta')&&ROUTE){otraVuelta();return true}
   if(typeof ROUTE_ST=='undefined'||!ROUTE_ST.length)return false;
   if(!ROUTE)ROUTE={i:0,part:0,on:false,v:1,hv:[]};rutaEntra(false);ROUTE.on=true;startStation();return true}
