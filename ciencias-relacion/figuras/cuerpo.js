@@ -189,6 +189,7 @@ const ficha = document.getElementById('ficha2'), pasos = document.getElementById
 /* ---------- cámara ---------- */
 let viaje = null;
 const vuela = (pos, tgt, ms = 1300) => { viaje = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt, ini: performance.now(), ms: quieto ? 1 : ms }; };
+let kExtra = 1; // al armar (arcade) la cámara se aleja: las piezas esparcidas tienen que caber
 function encuadre(m, ms) {
   const M = MODOS[m], b = bbDe(M.piezas);
   if (M.alto) { const y = pivRod.y; b.min.y = Math.max(b.min.y, y - M.alto); b.max.y = Math.min(b.max.y, y + M.alto); }
@@ -197,7 +198,7 @@ function encuadre(m, ms) {
   const c = mundo(b.getCenter(V())), sz = b.getSize(V()).multiplyScalar(100), dir = M.dir.clone().normalize();
   const ancho = Math.abs(dir.z) * sz.x + Math.abs(dir.x) * sz.z, hondo = Math.abs(dir.x) * sz.x + Math.abs(dir.z) * sz.z;
   const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * camera.aspect;
-  const d = Math.max(sz.y / 2 / tv, ancho / 2 / th) * M.k + hondo / 2;
+  const d = Math.max(sz.y / 2 / tv, ancho / 2 / th) * M.k * kExtra + hondo / 2;
   if (ms === 0) { camera.position.copy(c.clone().add(M.dir.clone().normalize().multiplyScalar(d))); controls.target.copy(c); viaje = null; }
   else vuela(c.clone().add(M.dir.clone().normalize().multiplyScalar(d)), c, ms);
 }
@@ -356,6 +357,25 @@ const enciende = (n, c) => { const p = (PZ[modo] || []).find((x) => x.n === n); 
   // y se pinta de naranja: el brillo solo, en un hueso casi blanco, apenas se ve
   if (EXPLORANDO && m.userData.col0 !== undefined) m.material.color.setHex(c ? 0xf2a33a : m.userData.col0); }); };
 
+/* ---------- armar (8-dic, arcade «Arma el esqueleto»): las piezas del juego, esparcidas alrededor, vuelven volando a su sitio al nombrarlas ---------- */
+const ESP = new Map(); // nombre de la pieza → { v: cuánto se aparta (metros), f: 1 fuera y 0 en su sitio, meta }
+// el desplazamiento se quita al empezar cada fotograma y se vuelve a poner al final: así vale para las piezas que el modo recoloca y para las que no
+const quitaEsparcido = () => { for (const p of PZ[modo] || []) p.mallas().forEach((m) => { if (m.userData.esp) { m.position.sub(m.userData.esp); m.userData.esp = null; } }); };
+const ponEsparcido = (dt) => { for (const p of PZ[modo] || []) { const e = ESP.get(p.n); if (!e) continue;
+  e.f += (e.meta - e.f) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(e.f - e.meta) < 0.002) e.f = e.meta;
+  const d = e.v.clone().multiplyScalar(e.f); p.mallas().forEach((m) => { m.position.add(d); m.userData.esp = d; }); } };
+function esparce() {
+  // hacia los lados de la pantalla (cada pieza hacia su lado), un poco arriba o abajo y un poco hacia delante
+  const haciaMi = camera.position.clone().sub(controls.target).normalize(), der = V(0, 1, 0).cross(haciaMi).normalize(), arriba = haciaMi.clone().cross(der).normalize();
+  // la rodilla solo enseña una franja alrededor de la articulación (lo demás está cortado): se reparte dentro de ella
+  const bb = bbDe(MODOS[modo].piezas), s = bb.getSize(V()), cen = bb.getCenter(V()), t = MODOS[modo].alto ? MODOS[modo].alto * 2 : Math.max(s.x, s.y, s.z), lista = PZ[modo] || [];
+  if (MODOS[modo].alto) cen.y = pivRod.y;
+  lista.forEach((p, i) => { const b = new THREE.Box3(); p.mallas().forEach((m) => { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); });
+    const lado = b.getCenter(V()).sub(cen).dot(der), sg = Math.abs(lado) > 0.02 * t ? Math.sign(lado) : (i % 2 ? 1 : -1);
+    const v = der.clone().multiplyScalar(sg * (0.26 + Math.random() * 0.2) * t).addScaledVector(arriba, (Math.random() - 0.5) * 0.3 * t).addScaledVector(haciaMi, 0.06 * t);
+    ESP.set(p.n, { v, f: 1, meta: 1 }); });
+}
+
 /* ---------- cada fotograma ---------- */
 function resize() { const w = caja.clientWidth, h = caja.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 600 ? 42 : 32; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(caja); resize();
@@ -375,6 +395,7 @@ function frame(t) {
   abierto += (meta - abierto) * (1 - Math.exp(-dt * (modo === 'brazo' || modo === 'semi' || modo === 'flexible' ? 1.9 : 2.4)));
   abiertoB += (metaB - abiertoB) * (1 - Math.exp(-dt * 1.9)); const kB = suave(lim(abiertoB));
   const k = suave(lim(abierto)), dk = k - antesK; antesK = k;
+  quitaEsparcido();
   const w = caja.clientWidth, h = caja.clientHeight, mx = Math.min(130, w / 4);
   const pon = (el, v, ver) => { tmp.copy(mundo(v)).project(camera); el.style.left = Math.min(w - mx, Math.max(mx, (tmp.x + 1) / 2 * w)) + 'px'; el.style.top = ((1 - tmp.y) / 2 * h - 6) + 'px'; el.classList.toggle('ver', (filtroRot ? filtroRot.has(el.dataset.n) : ver) && tmp.z < 1); };
   let texto = '';
@@ -466,6 +487,7 @@ function frame(t) {
     texto = est ? 'Bend (flex): the biceps contracts and the triceps relaxes' : 'Straighten (extend): the triceps contracts and the biceps relaxes';
   }
 
+  ponEsparcido(dt);
   // los rótulos que no son de este modo, fuera
   if (modo !== 'esqueleto') HUESOS.forEach((hs) => hs.el.classList.remove('ver'));
   for (const [m, lista] of Object.entries(ROT)) if (m !== modo) lista.forEach((r) => r.el.classList.remove('ver'));
@@ -484,7 +506,8 @@ window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abi
 /* ---------- el juego: la figura que pide el ejercicio, ya colocada, y una API para mirar, tocar la pieza y ordenar ---------- */
 {
   const P = new URLSearchParams(location.search), FIG = P.get('fig'), USO = P.get('modo');
-  if (FIG && MODOS[FIG]) { ponModo(FIG); auto = USO !== 'rotula' && USO !== 'explora' && !quieto; } // al explorar no se mueve sola: lo hace el niño
+  if (FIG && MODOS[FIG]) { ponModo(FIG); auto = USO !== 'rotula' && USO !== 'explora' && USO !== 'arma' && !quieto; }
+  if (USO === 'arma') { kExtra = 1.3; encuadre(modo, 0); } // al explorar no se mueve sola: lo hace el niño
   // «✋ Mover», en el esqueleto (?mover=1, lo pone el juego; el artefacto no lo lleva)
   if (btnMover) btnMover.hidden = !(FIG === 'esqueleto' && P.get('mover'));
   const piezasJ = () => PZ[modo] || [];
@@ -520,6 +543,8 @@ window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abi
       for (const r of [3, 1.5, 0]) for (const c of cand) { if (c.x < 6 || c.y < 6 || c.x > W - 6 || c.y > H - 6) continue;
         if ([[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => rayo(c.x + dx, c.y + dy) === p)) return { x: Math.round(c.x), y: Math.round(c.y) }; }
       return cand[0]; },
+    // el arcade «Arma el esqueleto»: esparce las piezas, devuelve una a su sitio y dice cuáles faltan
+    esparce, coloca: (n) => { const e = ESP.get(n); if (e) e.meta = 0; }, fuera: () => [...ESP].filter(([, e]) => e.meta > 0).map(([n]) => n),
     onToca: null,
   });
 }

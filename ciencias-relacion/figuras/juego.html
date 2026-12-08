@@ -43,7 +43,7 @@ body.quieto .barra .btn:not(#centrar):not(#centrar2),body.quieto .ficha,body.qui
 <script type="module">
 const P = new URLSearchParams(location.search), fig = P.get('fig') || 'cabeza', modo = P.get('modo') || 'mira';
 // al tocar y al ordenar solo queda «Centrar»: nada de textos que den la respuesta
-if (modo !== 'mira' && modo !== 'explora') document.body.classList.add('quieto'); // al explorar, con todos sus botones
+if (modo !== 'mira' && modo !== 'explora') document.body.classList.add('quieto'); // al rotular, ordenar y armar, solo «Centrar»; al explorar, con todos sus botones
 if (modo === 'explora') document.body.classList.add('explora');
 if (fig === 'cabeza') {
   document.body.insertAdjacentHTML('afterbegin', `<div class="estudio" id="estudio" data-modelo="cabeza.glb">

@@ -398,7 +398,7 @@ for (const juego of juegos) {
     for (const k of propios) {
       await page.evaluate(() => { BLOCKS.forEach(b => { GR[b.k] = [8]; }); if (typeof ARCA !== "undefined") ARCA = true; save(); R.arcade(); }); /* 23-nov: en la normal se abre con la primera vuelta y su examen (ARCA) */
       await page.click(`[data-j="${k}"]`);
-      const jugador = { cohete: jugarCohete, torre: jugarTorre, tijeras: jugarTijeras, cartas: jugarCartas, foto: jugarFoto, detective: jugarDetective, duelo: jugarDuelo }[k];
+      const jugador = { cohete: jugarCohete, torre: jugarTorre, tijeras: jugarTijeras, cartas: jugarCartas, foto: jugarFoto, detective: jugarDetective, duelo: jugarDuelo, impulso: jugarImpulso, arma: jugarArma }[k];
       if (!jugador) { aviso(`El juego del arcade «${k}» no tiene jugador en el verificador`); continue; }
       const r = await jugador(page);
       await page.screenshot({ path: path.join(dirCapturas, `arcade-${k}.png`) });
@@ -882,6 +882,83 @@ async function jugarDuelo(page) {
     if (!Object.keys(est.arc.best || {}).some(c => c.startsWith('duelo:'))) return { error: 'no se guarda el récord del duelo' };
     return { nota: `a 390 px y sin desbordes: espera a «Empezar»; fallar quita un corazón y queda para repasar; tres aciertos cargan el golpe fuerte; mal escrito no quita vida, bien escrito quita doble; ${n} cartas, duelo ganado, estrella y récord` };
   } finally { await page.setViewportSize({ width: 820, height: 1180 }); }
+}
+
+/* ⚡ Impulso nervioso (Ciencias de 5º, 8-dic): se juega el jefe. El impulso se cambia de carril tocando el carril;
+   la primera puerta, por el carril malo a propósito (quita energía y queda para repasar); las demás, por el bueno */
+async function jugarImpulso(page) {
+  await page.waitForSelector('[data-p="jefe"]', { timeout: 8000 });
+  await page.click('[data-p="jefe"]');
+  if (!await page.waitForSelector('#impGo:not([disabled])', { timeout: 15000 }).then(() => true, () => false)) return { error: 'no sale el botón «Empezar» al elegir el nivel' };
+  await page.waitForTimeout(500);
+  const I = () => page.evaluate(() => window._IMP);
+  if ((await I()).fase !== 'listo') return { error: 'la partida arranca sola, sin esperar a «Empezar»' };
+  await page.click('#impGo');
+  const lienzo = await page.$('#impLienzo canvas');
+  const carril = async (c) => { const b = await lienzo.boundingBox(), k = b.width / 600; await page.mouse.click(b.x + [115, 300, 485][c] * k, b.y + 820 * k); };
+  let malHecho = false, puertas = 0, antes = null;
+  for (let n = 0; n < 500; n++) {
+    const A = await I();
+    if (!A) break;
+    if (A.fase === 'fin') return { error: 'se acaba la energía jugando bien' };
+    if (A.fase === 'gana') break;
+    if (antes && A.fallos > antes.fallos && !malHecho) {
+      if (A.energia !== antes.energia - 1) return { error: 'pasar por la puerta mala no quita energía' };
+      malHecho = true;
+    }
+    if (A.fila) {
+      const quiero = !malHecho && A.fallos === 0 ? (A.fila.buena + 1) % 3 : A.fila.buena;
+      if (A.carril !== quiero) { await carril(quiero); await page.waitForTimeout(60); const B = await I(); if (B && B.fila && B.carril !== quiero) return { error: 'tocar un carril no mueve el impulso a ese carril' }; }
+    }
+    if (antes && A.hechas > antes.hechas) puertas++;
+    antes = A;
+    await page.waitForTimeout(100);
+  }
+  await page.waitForTimeout(2200);
+  const fin = await page.locator('#app').innerText().catch(() => '');
+  const est = await page.evaluate(() => ({ estrella: BEST.arcade, arc: JSON.parse(localStorage.getItem(JUEGO.claves.arcade) || '{}') }));
+  if (!malHecho) return { error: 'no se ha podido probar la puerta mala' };
+  if (!/Jefe vencido/.test(fin)) return { error: `no se vence al jefe (pantalla: «${fin.slice(0, 80).replace(/\s+/g, ' ')}»)` };
+  if (est.estrella !== 1) return { error: 'vencer al jefe no da la estrella del arcade' };
+  if (!Object.keys(est.arc.repasar || {}).length) return { error: 'la puerta mala no queda apuntada para repasar' };
+  if (!Object.keys(est.arc.best || {}).some(c => c.startsWith('impulso:'))) return { error: 'no se guarda el récord del nivel' };
+  return { nota: `espera a «Empezar»; tocar un carril mueve el impulso; la puerta mala quita energía y queda para repasar; ${puertas} puertas buenas, jefe vencido, estrella y récord` };
+}
+
+/* 🦴 Arma el esqueleto (Ciencias de 5º, 8-dic): se juega el jefe (esqueleto, brazo y rodilla) con la figura 3D de verdad.
+   Se toca en el punto que la figura dice que se ve (api.pos); el primer toque, en otra pieza esparcida a propósito */
+async function jugarArma(page) {
+  await page.waitForSelector('[data-p="jefe"]', { timeout: 8000 });
+  await page.click('[data-p="jefe"]');
+  if (!await page.waitForSelector('#armGo:not([disabled])', { timeout: 90000 }).then(() => true, () => false)) return { error: 'la figura no carga o no sale «Empezar»' };
+  await page.waitForTimeout(600);
+  const E = () => page.evaluate(() => window._ARMA);
+  if ((await E()).fase !== 'listo') return { error: 'la partida arranca sola, sin esperar a «Empezar»' };
+  await page.click('#armGo');
+  let malHecho = false, piezas = 0;
+  for (let n = 0; n < 300; n++) {
+    const A = await E();
+    if (!A) break;
+    if (A.fase === 'fin') return { error: `se acaba la partida jugando bien (vidas ${A.vidas}, tiempo ${A.tiempo})` };
+    if (A.fase === 'gana') break;
+    if (A.fase !== 'juego' || !A.pide) { await page.waitForTimeout(250); continue; }
+    const marco = await page.locator('.fg-3d iframe').boundingBox();
+    const xy = await page.evaluate(([pz, mal]) => { const w = document.querySelector('.fg-3d iframe').contentWindow.__cuerpo; const otro = w.fuera().find(x => x !== pz); return w.pos(mal && otro ? otro : pz); }, [A.pide, !malHecho]);
+    if (!xy) return { error: `la figura no tiene la pieza «${A.pide}»` };
+    await page.mouse.click(marco.x + xy.x, marco.y + xy.y);
+    await page.waitForTimeout(900);
+    const B = await E();
+    if (!malHecho) { if (!B || B.vidas !== A.vidas - 1) return { error: 'tocar otra pieza esparcida no quita una vida' }; malHecho = true; continue; }
+    if (B && B.fase !== 'gana' && B.hechas !== A.hechas + 1) return { error: `tocar «${A.pide}» donde se ve no la pone en su sitio` };
+    piezas++;
+  }
+  await page.waitForTimeout(2300);
+  const fin = await page.locator('#app').innerText().catch(() => '');
+  const est = await page.evaluate(() => ({ estrella: BEST.arcade, arc: JSON.parse(localStorage.getItem(JUEGO.claves.arcade) || '{}') }));
+  if (!/Jefe vencido/.test(fin)) return { error: `no se vence al jefe (pantalla: «${fin.slice(0, 80).replace(/\s+/g, ' ')}»)` };
+  if (est.estrella !== 1) return { error: 'no hay estrella del arcade tras vencer al jefe' };
+  if (!Object.keys(est.arc.best || {}).some(c => c.startsWith('arma:'))) return { error: 'no se guarda el récord del nivel' };
+  return { nota: `espera a «Empezar»; tocar otra pieza esparcida quita una vida; cada pieza tocada vuelve a su sitio (${piezas} piezas en tres figuras: esqueleto, brazo y rodilla); jefe vencido y récord` };
 }
 
 async function jugarTorre(page) {

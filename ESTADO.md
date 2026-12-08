@@ -98,6 +98,7 @@ Un mensaje de voz pidió un «reto»: le pones la fecha del examen y el juego re
 
 ## Pendiente del padre
 
+- **Ciencias de 5º: probar el arcade propio en la beta** (https://alvgolf.github.io/mision-estudio/ciencias-relacion-beta/ → Arcade, abierto en la beta): ⚡ Impulso nervioso (`arcade/impulso.js`, Phaser: tres carriles, cuatro niveles y el virus como jefe) y 🦴 Arma el esqueleto (`arcade/arma.js`, la figura 3D con las piezas esparcidas: esqueleto, brazo, rodilla y el jefe que lo mezcla). El verificador juega los dos (control positivo hecho, 8-dic). Duda abierta: en el ordenador el impulso se juega en una columna central; ¿panel a los lados? Al aprobarlo: los `juegos` de `JUEGO.arcade` pasan a `ciencias-relacion/index.html` y la beta vuelve a redirigir.
 - **Motor común, ancho del ordenador:** el padre pidió (8-dic) que en el ordenador se use todo el ancho en todos los juegos. En Ciencias ya está; para los demás hay que cambiar el motor: diseñarlo en un artefacto y que lo apruebe.
 - **Mates U3: la nota del cole (un 8)** se apunta en la tablet del niño (Mates U3 → boletín → «Apuntarla»): se guarda en el aparato, no en el repositorio.
 
