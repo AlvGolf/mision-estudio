@@ -365,6 +365,8 @@ function frame(t) {
   const olor = grupos.nariz.children.find((g) => g.name === 'nariz_olor'); olor.visible = enNariz;
   if (enNariz) for (let i = 0; i < olor.count; i++) { const f = ((t / 4200) + i / olor.count) % 1; olor.userData.camino.getPointAt(f, tmp); M4.makeTranslation(tmp.x, tmp.y, tmp.z); olor.setMatrixAt(i, M4); }
   olor.instanceMatrix.needsUpdate = true;
+  // con la cabeza montada, el cartílago y los receptores de la nariz asomaban por la piel (el padre, 8-dic): la nariz por dentro solo se ve abierta
+  if (nivel === 'cabeza' && kc < 0.3) grupos.nariz.visible = false;
   const boca = grupos.lengua.children.find((g) => g.name === 'lengua_boca'); boca.visible = nivel === 'lengua';
   if (viaje) { const f = Math.min(1, (t - viaje.ini) / viaje.ms), s = suave(f); camera.position.lerpVectors(viaje.p0, viaje.p1, s); controls.target.lerpVectors(viaje.t0, viaje.t1, s); if (f >= 1) viaje = null; }
   controls.update(); raiz.updateMatrixWorld(true);
