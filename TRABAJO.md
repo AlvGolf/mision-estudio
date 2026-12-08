@@ -12,3 +12,4 @@ Claude Code y el Claude de la app trabajan en el mismo repositorio. Este archivo
 
 | Juego (carpeta) | Quién | Desde | Qué está haciendo |
 |---|---|---|---|
+| ciencias-relacion, motor-beta | Claude Code | 8-dic | Diseño fino de 5º (ronda 8 del rediseño) en la beta de Ciencias |
