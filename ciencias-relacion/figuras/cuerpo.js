@@ -30,7 +30,8 @@ const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 2000);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 8; controls.maxDistance = 700;
+controls.enableDamping = true; controls.zoomSpeed = 0.7; // cada giro de rueda acerca un poco (8-dic, el padre: con la rueda «hace demasiado zoom»)
+ controls.enablePan = false; controls.minDistance = 8; controls.maxDistance = 700;
 controls.zoomToCursor = true; // 8-dic, el padre: el zoom va hacia donde está el ratón o los dos dedos (el cráneo, la rodilla), no al centro
 const key = new THREE.DirectionalLight(0xfff3e6, 2.2); key.position.set(90, 220, 160); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 1, far: 700 }); key.shadow.bias = -0.0004;
@@ -545,6 +546,8 @@ window.__cuerpo = { modo: ponModo, meta: ponMeta, metaB: (v) => ponMetaB(v), abi
       return cand[0]; },
     // el arcade «Arma el esqueleto»: esparce las piezas, devuelve una a su sitio y dice cuáles faltan
     esparce, coloca: (n) => { const e = ESP.get(n); if (e) e.meta = 0; }, fuera: () => [...ESP].filter(([, e]) => e.meta > 0).map(([n]) => n),
+    // los botones ＋ y − de la figura (8-dic, el padre: un ratón sin rueda también tiene que poder acercar): acerca o aleja un poco, sin pasar de los topes
+    zoom: (f) => { const v = camera.position.clone().sub(controls.target), d = THREE.MathUtils.clamp(v.length() * f, controls.minDistance, controls.maxDistance); vuela(controls.target.clone().add(v.setLength(d)), controls.target.clone(), 260); },
     onToca: null,
   });
 }

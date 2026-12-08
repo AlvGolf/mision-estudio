@@ -28,7 +28,8 @@ const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 500);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 3; controls.maxDistance = 140;
+controls.enableDamping = true; controls.zoomSpeed = 0.7; // cada giro de rueda acerca un poco (8-dic, el padre: con la rueda «hace demasiado zoom»)
+ controls.enablePan = false; controls.minDistance = 3; controls.maxDistance = 140;
 const key = new THREE.DirectionalLight(0xfff3e6, 2.2); key.position.set(30, 60, 45); key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 }); key.shadow.bias = -0.0005;
 const fill = new THREE.DirectionalLight(0xe6eeff, 0.8); fill.position.set(-40, 25, 30);
@@ -439,6 +440,8 @@ window.__cabeza = { para: () => { auto = false; }, meta, entra, nivel: () => niv
       for (const r of [3, 1.5, 0]) for (const c of cand) { if (c.x < 6 || c.y < 6 || c.x > W - 6 || c.y > H - 6) continue;
         if (da(c.x, c.y) && da(c.x + r, c.y) && da(c.x - r, c.y) && da(c.x, c.y + r) && da(c.x, c.y - r)) return { x: Math.round(c.x), y: Math.round(c.y) }; }
       return cand[0]; },
+    // los botones ＋ y − de la figura (8-dic, el padre: un ratón sin rueda también tiene que poder acercar): acerca o aleja un poco, sin pasar de los topes
+    zoom: (f) => { const v = camera.position.clone().sub(controls.target), d = THREE.MathUtils.clamp(v.length() * f, controls.minDistance, controls.maxDistance); vuela(controls.target.clone().add(v.setLength(d)), controls.target.clone(), 260); },
     onToca: null,
   });
 }

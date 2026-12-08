@@ -494,7 +494,9 @@ class OrbitControls extends EventDispatcher {
 
 		function getZoomScale( delta ) {
 
-			const normalized_delta = Math.abs( delta ) / ( 100 * ( window.devicePixelRatio | 0 ) );
+			// Misión Estudio (8-dic): sin dividir por «devicePixelRatio | 0», que con el navegador por debajo del 100 % daba 0 y hacía saltar
+			// el zoom hasta el tope; y con un tope por giro de rueda, para que cada vuelta acerque solo un poco
+			const normalized_delta = Math.min( 1.2, Math.abs( delta ) / 100 );
 			return Math.pow( 0.95, scope.zoomSpeed * normalized_delta );
 
 		}
@@ -732,13 +734,16 @@ class OrbitControls extends EventDispatcher {
 
 			updateZoomParameters( event.clientX, event.clientY );
 
-			if ( event.deltaY < 0 ) {
+			// Misión Estudio (8-dic): los ratones que miden el giro en líneas (deltaMode 1) cuentan como píxeles
+			const deltaY = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
 
-				dollyIn( getZoomScale( event.deltaY ) );
+			if ( deltaY < 0 ) {
 
-			} else if ( event.deltaY > 0 ) {
+				dollyIn( getZoomScale( deltaY ) );
 
-				dollyOut( getZoomScale( event.deltaY ) );
+			} else if ( deltaY > 0 ) {
+
+				dollyOut( getZoomScale( deltaY ) );
 
 			}
 

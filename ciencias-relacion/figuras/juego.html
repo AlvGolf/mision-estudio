@@ -36,6 +36,7 @@ html,body{height:100%;background:transparent;font-family:'Fredoka',system-ui,san
 .btn{font:600 15px 'Fredoka',sans-serif;min-height:44px;padding:8px 13px;border-radius:12px;border:1px solid #0000001f;background:#fffffff2;color:#1d1b19;cursor:pointer}
 .btn.prin{background:#1d1b19;color:#fff}
 .btn[hidden]{display:none}
+#zmas,#zmenos,#zmas2,#zmenos2{min-width:44px;font-size:20px;padding:6px 12px}
 body.explora #pausa,body.explora #pausa2{display:none !important} /* al explorar no se mueve sola: sin «Pausa» */
 body.quieto .barra .btn:not(#centrar):not(#centrar2),body.quieto .ficha,body.quieto .pasos{display:none !important}
 </style>
@@ -50,16 +51,20 @@ if (modo === 'explora') document.body.classList.add('explora');
 if (fig === 'cabeza') {
   document.body.insertAdjacentHTML('afterbegin', `<div class="estudio" id="estudio" data-modelo="cabeza.glb">
     <div class="cargando" id="cargando">Cargando…</div><div class="rotulos" id="rotulos"></div><div class="miga" id="miga"></div>
-    <div class="barra"><button class="btn" id="volver" hidden>←</button><button class="btn prin" id="armar">Desarmar</button><button class="btn" id="pausa">⏸ Pausa</button><button class="btn" id="centrar">↺ Centrar</button></div></div>`);
+    <div class="barra"><button class="btn" id="volver" hidden>←</button><button class="btn prin" id="armar">Desarmar</button><button class="btn" id="pausa">⏸ Pausa</button><button class="btn" id="centrar">↺ Centrar</button><button class="btn" id="zmenos" aria-label="Alejar">−</button><button class="btn" id="zmas" aria-label="Acercar">＋</button></div></div>`);
   await import('./visor.js');
 } else {
   document.body.insertAdjacentHTML('afterbegin', `<div class="estudio" id="estudio2" data-modelo="cuerpo.glb" data-modo="${fig}">
     <div class="cargando" id="cargando2">Cargando…</div><div class="rotulos" id="rotulos2"></div><div class="miga" id="miga2"></div><div class="ficha" id="ficha2"></div>
     <div class="pasos" id="pasos2" hidden><span>1 · Muscle contracts</span><span>2 · Pulls tendon</span><span>3 · Pulls bone</span><span>4 · Movement</span></div>
-    <div class="barra"><button class="btn prin" id="armar2">Desarmar</button><button class="btn" id="doblar2" hidden>Doblar</button><button class="btn" id="pausa2">⏸ Pausa</button><button class="btn" id="mover2" hidden>✋ Mover</button><button class="btn" id="centrar2">↺ Centrar</button></div></div>`);
+    <div class="barra"><button class="btn prin" id="armar2">Desarmar</button><button class="btn" id="doblar2" hidden>Doblar</button><button class="btn" id="pausa2">⏸ Pausa</button><button class="btn" id="mover2" hidden>✋ Mover</button><button class="btn" id="centrar2">↺ Centrar</button><button class="btn" id="zmenos2" aria-label="Alejar">−</button><button class="btn" id="zmas2" aria-label="Acercar">＋</button></div></div>`);
   await import('./cuerpo.js');
 }
 window.dispatchEvent(new Event('figura-lista'));
+// ＋ y − (8-dic): para acercar sin rueda; en rotular y ordenar no salen (solo «Centrar»), para no tapar piezas
+{ const api = () => window.__cabeza || window.__cuerpo;
+  for (const id of ['', '2']) { const m = document.getElementById('zmas' + id), n = document.getElementById('zmenos' + id);
+    if (m) m.onclick = () => api()?.zoom?.(0.8); if (n) n.onclick = () => api()?.zoom?.(1.25); } }
 // 8-dic, el padre: en el móvil, al desarmar un órgano, los nombres se ponían uno encima de otro. En cada fotograma, de abajo arriba,
 // el rótulo que pisa a otro ya colocado sube lo justo (con su palito más largo, para que siga señalando su pieza)
 function separa() {
