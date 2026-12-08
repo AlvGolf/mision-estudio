@@ -54,6 +54,13 @@ function estilos(){if(CSS)return;CSS=true;const s=document.createElement('style'
 @media (min-width:1025px){.imp-caja{max-height:calc(100vh - 130px);width:auto;height:calc(100vh - 130px)}}
 #impLienzo,#impLienzo canvas{width:100%;height:100%;display:block;touch-action:none}
 .imp-emp{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;background:rgba(7,11,36,.88);color:#eef1ff;z-index:5}
+/* en el ordenador (8-dic, el padre: «a los lados»): cómo se juega a la izquierda y el marcador a la derecha */
+.imp-lado{display:none}
+@media (min-width:1025px){.imp-mesa{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:22px;align-items:start}.imp-lado{display:grid;gap:12px;align-content:start;padding:18px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:17px;line-height:1.4}}
+.imp-lado h3{margin:0;font-family:var(--ft);font-size:20px}.imp-lado ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.imp-tecla{display:inline-block;min-width:30px;text-align:center;padding:1px 7px;border-radius:7px;background:#fff;color:#0b1230;font-weight:700}
+.imp-num{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}.imp-num b{font-family:var(--ft);font-size:28px;color:var(--gold)}
+.imp-ult{display:grid;gap:6px}.imp-ult div{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.07);font-size:15px}.imp-ult .ok{border-left:4px solid #2ecc71}.imp-ult .mal{border-left:4px solid #e74c3c}
 .imp-emp h3{margin:0;font-family:var(--ft);font-size:26px}.imp-emp p{margin:0;max-width:36ch;line-height:1.45}.imp-emp .btn{font-size:22px;padding:14px 30px}`;document.head.appendChild(s)}
 
 function start(api){estilos();const J=api.estado;J.vencidos=J.vencidos||{};
@@ -68,9 +75,16 @@ function start(api){estilos();const J=api.estado;J.vencidos=J.vencidos||{};
 
   function jugar(M){
     caja.innerHTML=`<div class="imp-juego"><div class="imp-barra"><b>⚡ ${esc(M.n)}</b><button class="btn sec" id="impSalir" style="margin:0;padding:8px 14px">✕ Salir</button></div>
+      <div class="imp-mesa"><aside class="imp-lado"><h3>🎮 How to play</h3><ul><li>Lee la pregunta de arriba.</li><li>Ponte en el carril de la respuesta buena antes de que llegue la puerta: toca el carril o usa <span class="imp-tecla">←</span> <span class="imp-tecla">→</span>.</li><li>Puerta buena: puntos. Tres seguidas: combo ×2, ×3, ×4.</li><li>Puerta mala: pierdes un ⚡. Sin energía, se acaba.</li>${M.jefe?'<li>Cada puerta buena golpea al virus. ¡Derrótalo!</li>':''}</ul><p class="sub" style="margin:0">${esc(M.txt)}</p></aside>
       <div class="imp-caja"><div id="impLienzo" aria-label="Juego del impulso nervioso: cámbiate al carril de la respuesta buena"></div>
       <div class="imp-emp" id="impEmp"><h3>${esc(M.n)}</h3><p>${esc(M.txt)} Lee la pregunta de arriba y ponte en el carril de la respuesta buena antes de que llegue la puerta.</p>
-      <button class="btn" id="impGo" disabled>Empezar ▶</button></div></div></div>`;
+      <button class="btn" id="impGo" disabled>Empezar ▶</button></div></div>
+      <aside class="imp-lado"><h3>📊 Score</h3><div class="imp-num" id="impNum"></div><h3>🚪 Last gates</h3><div class="imp-ult" id="impUlt"><div>Aún ninguna.</div></div></aside></div></div>`;
+    // el panel de la derecha (solo se ve en el ordenador): el marcador y las últimas puertas, con la respuesta buena si se falla
+    const ult=[];
+    const lado={pinta(S){const n=caja.querySelector('#impNum');if(!n)return;
+        n.innerHTML=`<span>Energy</span><b>${'⚡'.repeat(S.energia)||'—'}</b><span>Points</span><b>${S.puntos}</b><span>${M.jefe?'Virus':'Gates'}</span><b>${M.jefe?'■'.repeat(S.jefe?S.jefe.vida:0)||'—':`${S.hechas}/${S.meta||''}`}</b><span>Combo</span><b>${S.combo>=3?'×'+Math.min(4,1+Math.floor(S.combo/3)):'—'}</b>`},
+      apunta(ok,q){const u=caja.querySelector('#impUlt');if(!u)return;ult.unshift(`<div class="${ok?'ok':'mal'}">${ok?'✓':'✗'} ${esc(q.txt.replace(/ → [^→]*\?$/,''))}<br><b>${esc(q.ok)}</b></div>`);u.innerHTML=ult.slice(0,5).join('')}};
     let juego=null,acabado=false;
     const cierra=()=>{if(juego){juego.destroy(true);juego=null}window._IMP=null};
     api.alSalir(cierra);
@@ -78,7 +92,7 @@ function start(api){estilos();const J=api.estado;J.vencidos=J.vencidos||{};
     Promise.resolve(document.fonts?document.fonts.ready:null).then(()=>{
       if(!document.getElementById('impLienzo'))return;
       juego=new Phaser.Game({type:Phaser.AUTO,parent:'impLienzo',width:W,height:H,backgroundColor:M.cielo,banner:false,audio:{noAudio:true},
-        scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},input:{activePointers:2},scene:[escena(M,fin)]});
+        scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},input:{activePointers:2},scene:[escena(M,fin,lado)]});
       const go=caja.querySelector('#impGo');go.disabled=false;go.focus();
       go.onclick=()=>{const S=juego&&juego.scene.getScene('impulso');if(!S||!S.empieza)return;caja.querySelector('#impEmp').remove();S.empieza()}});
     function fin(o){if(acabado)return;acabado=true;
@@ -89,7 +103,7 @@ function start(api){estilos();const J=api.estado;J.vencidos=J.vencidos||{};
   }
 
   /* ---------- La partida ---------- */
-  function escena(M,fin){
+  function escena(M,fin,lado){
     const prueba=api.prueba,rnd=prueba?semilla(11):Math.random,quieto=api.quieto;
     const META=prueba?3:(M.jefe?0:12),VIDA_JEFE=prueba?3:14,ENERGIA=3;
     // lo que tarda una puerta en bajar hasta el impulso (ms): da tiempo a leer; el jefe, más deprisa
@@ -110,7 +124,7 @@ function start(api){estilos();const J=api.estado;J.vencidos=J.vencidos||{};
     const siguiente=()=>{if(!cola.length){const f=fuentes[Math.floor(rnd()*fuentes.length)];cola=f();if(M.jefe&&f===deSentidos)cola=cola.slice(0,3)}return cola.shift()};
     return class extends Phaser.Scene{
       constructor(){super('impulso')}
-      create(){const S=this;S.fase='listo';S.energia=ENERGIA;S.puntos=0;S.monedas=0;S.hechas=0;S.fallos=0;S.combo=0;S.carril=1;S.fila=null;
+      create(){const S=this;S.meta=META;S.fase='listo';S.energia=ENERGIA;S.puntos=0;S.monedas=0;S.hechas=0;S.fallos=0;S.combo=0;S.carril=1;S.fila=null;
         // el nervio: tres caminos que brillan, con chispas que suben
         const g=S.add.graphics();for(let i=0;i<60;i++){g.fillStyle(0xffffff,.12+rnd()*.25);g.fillCircle(rnd()*W,rnd()*H,rnd()*1.6+.4)}
         CARRIL.forEach(x=>{g.lineStyle(26,M.col,.10);g.lineBetween(x,150,x,H);g.lineStyle(6,M.col,.45);g.lineBetween(x,150,x,H)});
@@ -135,7 +149,7 @@ function start(api){estilos();const J=api.estado;J.vencidos=J.vencidos||{};
       empieza(){this.fase=M.jefe?'jefe':'juego';this.nuevaFila();this.estado()}
       ve(c){const S=this;c=Phaser.Math.Clamp(c,0,2);if(c===S.carril)return;S.carril=c;son('paso');
         if(S.mueve)S.mueve.stop();S.mueve=S.tweens.add({targets:S.imp,x:CARRIL[c],duration:quieto?1:140,ease:'Quad.out'});S.estado()}
-      pinta(){const S=this;S.tHud.setText(`${'⚡'.repeat(S.energia)}${'·'.repeat(ENERGIA-S.energia)}   ${M.jefe?`Jefe ${'■'.repeat(S.jefe?S.jefe.vida:0)}`:`${S.hechas}/${META}`}   ${S.puntos} pts${S.combo>=3?`   ×${Math.min(4,1+Math.floor(S.combo/3))}`:''}`)}
+      pinta(){const S=this;lado.pinta(S);S.tHud.setText(`${'⚡'.repeat(S.energia)}${'·'.repeat(ENERGIA-S.energia)}   ${M.jefe?`Jefe ${'■'.repeat(S.jefe?S.jefe.vida:0)}`:`${S.hechas}/${META}`}   ${S.puntos} pts${S.combo>=3?`   ×${Math.min(4,1+Math.floor(S.combo/3))}`:''}`)}
       estado(){const S=this;window._IMP={fase:S.fase,carril:S.carril,energia:S.energia,puntos:S.puntos,hechas:S.hechas,meta:META,fallos:S.fallos,
         jefe:S.jefe?S.jefe.vida:null,fila:S.fila?{y:S.fila.c.y,buena:S.fila.buena,pregunta:S.fila.q.txt,opciones:S.fila.ops}:null}}
       nuevaFila(){const S=this,q=siguiente();if(!q)return;
@@ -149,9 +163,9 @@ function start(api){estilos();const J=api.estado;J.vencidos=J.vencidos||{};
       /* la puerta llega al impulso: ¿por qué carril pasa? */
       cruza(){const S=this,f=S.fila;S.fila=null;
         if(S.carril===f.buena){son('bien');S.hechas++;S.combo++;const mult=Math.min(4,1+Math.floor(S.combo/3));S.puntos+=10*mult;if(S.hechas%4===0)S.monedas++;
-          S.boom.explode(18,CARRIL[f.buena],YIMP-40);S.flota('✓ '+f.q.ok,'#9ff0c3');
+          S.boom.explode(18,CARRIL[f.buena],YIMP-40);S.flota('✓ '+f.q.ok,'#9ff0c3');lado.apunta(true,f.q);
           if(S.jefe)S.golpeaJefe();}
-        else{son('mal');S.fallos++;S.combo=0;S.energia--;api.repasa(f.q.b);if(!quieto)S.cameras.main.shake(160,.008);S.flota('✗ It was: '+f.q.ok,'#ffb3bd')}
+        else{son('mal');S.fallos++;S.combo=0;S.energia--;api.repasa(f.q.b);if(!quieto)S.cameras.main.shake(160,.008);S.flota('✗ It was: '+f.q.ok,'#ffb3bd');lado.apunta(false,f.q)}
         if(!quieto)S.tweens.add({targets:f.c,alpha:0,y:f.c.y+60,duration:350,onComplete:()=>f.c.destroy()});else f.c.destroy();
         S.pinta();S.estado();
         if(S.energia<=0){S.fase='fin';S.estado();return S.time.delayedCall(900,()=>fin({gana:false,puntos:S.puntos,aciertos:S.hechas,fallos:S.fallos,monedas:S.monedas}))}

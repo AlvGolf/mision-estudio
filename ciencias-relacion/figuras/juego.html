@@ -15,8 +15,10 @@ html,body{height:100%;background:transparent;font-family:'Fredoka',system-ui,san
 .estudio{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,#fff 0%,#ece8e2 55%,#d5cfc6 100%)}
 .estudio canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .rotulos{position:absolute;inset:0;pointer-events:none}
-.rot{position:absolute;transform:translate(-50%,-100%);font:600 14px 'Fredoka',sans-serif;color:#1d1b19;background:#fffffff0;border:1px solid #0000001a;border-radius:999px;padding:3px 10px;white-space:nowrap;box-shadow:0 4px 10px -6px #0006;opacity:0;transition:opacity .35s}
-.rot::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:#1d1b1980}
+/* --dy: cuánto sube un rótulo para no pisar a otro (lo calcula «separa», abajo); su palito se alarga y sigue apuntando a la pieza */
+.rot{position:absolute;transform:translate(-50%,calc(-100% - var(--dy,0px)));font:600 14px 'Fredoka',sans-serif;color:#1d1b19;background:#fffffff0;border:1px solid #0000001a;border-radius:999px;padding:3px 10px;white-space:nowrap;box-shadow:0 4px 10px -6px #0006;opacity:0;transition:opacity .35s}
+.rot::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:calc(12px + var(--dy,0px));background:#1d1b1980}
+@media (max-width:600px){.rot{font-size:12px;padding:2px 7px}}
 .rot.ver{opacity:1}
 .rot.sabor{border:2px solid var(--sabor)}
 .rot.org{display:none}
@@ -58,6 +60,26 @@ if (fig === 'cabeza') {
   await import('./cuerpo.js');
 }
 window.dispatchEvent(new Event('figura-lista'));
+// 8-dic, el padre: en el móvil, al desarmar un órgano, los nombres se ponían uno encima de otro. En cada fotograma, de abajo arriba,
+// el rótulo que pisa a otro ya colocado sube lo justo (con su palito más largo, para que siga señalando su pieza)
+function separa() {
+  requestAnimationFrame(separa);
+  const cajas = [...document.querySelectorAll('.rot.ver')].map((el) => {
+    const w = el.offsetWidth, h = el.offsetHeight, x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
+    return { el, x0: x - w / 2, x1: x + w / 2, y, h };
+  }).sort((a, b) => b.y - a.y);
+  const puestos = [];
+  for (const c of cajas) {
+    let abajo = c.y;
+    for (let vuelta = 0, mueve = true; mueve && vuelta < 30; vuelta++) {
+      mueve = false;
+      for (const p of puestos) if (c.x0 < p.x1 + 4 && c.x1 > p.x0 - 4 && abajo > p.arriba - 3 && abajo - c.h < p.abajo + 3) { abajo = p.arriba - 3; mueve = true; }
+    }
+    c.abajo = abajo; c.arriba = abajo - c.h; puestos.push(c);
+    c.el.style.setProperty('--dy', (c.y - abajo) + 'px');
+  }
+}
+requestAnimationFrame(separa);
 </script>
 </body>
 </html>

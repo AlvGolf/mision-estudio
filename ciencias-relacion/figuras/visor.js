@@ -415,8 +415,12 @@ window.__cabeza = { para: () => { auto = false; }, meta, entra, nivel: () => niv
     if (!p) { let d0 = 46; for (const q of deOrg()) { const s = enPantalla(q), d = Math.hypot(s.x - x, s.y - y); if (d < d0) { d0 = d; p = q; } } }
     // «cerca»: lo que hay bajo el dedo aunque esté detrás, y lo que está a pocos píxeles (las piezas finas, en una pantalla pequeña)
     const cerca = new Set(hits.map((q) => q.n));
+    // lo de a pocos píxeles, solo si en pantalla es una pieza pequeña (8-dic: en el móvil, el sabor de al lado no vale por «Sweet»)
+    const chico = (o) => { const b = new THREE.Box3().setFromObject(o.m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()).length() / 2;
+      const a = c.clone().project(camera), d = c.clone().add(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(s)).project(camera);
+      return Math.abs(d.x - a.x) / 2 * r.width < 22; };
     for (const d of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) { ptr.set(((x + d[0]) / r.width) * 2 - 1, -((y + d[1]) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera);
-      const h = ray.intersectObjects(deOrg().map((q) => q.m), true)[0]; const o = h && dueño(h.object); if (o) cerca.add(o.n); }
+      const h = ray.intersectObjects(deOrg().map((q) => q.m), true)[0]; const o = h && dueño(h.object); if (o && (o === p || chico(o))) cerca.add(o.n); }
     if (p) api.onToca(p.n, p.nombre, [...cerca]);
   });
   Object.assign(window.__cabeza, {
