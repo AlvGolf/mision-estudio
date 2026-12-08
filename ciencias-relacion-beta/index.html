@@ -1,7 +1,276 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Misión Ciencias · The Interaction Function</title>
-<meta http-equiv="refresh" content="0; url=../ciencias-relacion/">
-<script>location.replace('../ciencias-relacion/'+location.hash)</script></head>
-<body style="font-family:system-ui;background:#0f1b3d;color:#fff;text-align:center;padding:40px">
-<p>La versión nueva ya es la normal. <a href="../ciencias-relacion/" style="color:#3dd6ff">Ir al juego</a></p></body></html>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../motor-beta/motor.css?v=35">
+<style>
+/* Ciencias de 5º: en el ordenador se usa todo el ancho (el padre, 8-dic: tablet y ordenador son lo que más usan).
+   Los ejercicios sobre la figura 3D van con la figura a un lado y la pregunta al otro; en tablet vertical y móvil, una encima de otra. */
+@media (min-width:1025px){main{max-width:1280px}.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fg{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.fg{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start}}
+.fg-3d{position:relative;border-radius:18px;overflow:hidden;background:#e9e4dc;aspect-ratio:4/3;min-height:300px}
+@media (min-width:900px){.fg-3d{aspect-ratio:auto;height:min(64vh,560px)}}
+@media (max-width:600px){.fg-3d{aspect-ratio:1/1;min-height:0}}
+.fg-3d iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.fg-carga{position:absolute;inset:0;display:grid;place-items:center;color:#6b655e;font-weight:600;pointer-events:none}
+.fg-carga[hidden]{display:none}
+.fg-panel{display:grid;gap:10px;align-content:start}
+.fg-pide{font-size:22px;font-weight:600;line-height:1.25}
+.fg-pide b{color:var(--gold)}
+.fg-puntos{display:flex;gap:6px;flex-wrap:wrap}
+.fg-puntos span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--sunk);border:2px solid var(--line)}
+.fg-puntos span.ok{background:#2ecc71;border-color:#2ecc71;color:#fff}.fg-puntos span.bad{background:#e74c3c;border-color:#e74c3c;color:#fff}.fg-puntos span.now{border-color:var(--gold)}
+.fg-lista{margin:0;padding-left:20px;display:grid;gap:6px;font-size:17px}
+.fo-dst{min-height:56px;border:2px dashed var(--line);border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fo-dst .chip::before{content:attr(data-p) ' ';color:var(--gold);font-weight:700}
+.fo-src{display:flex;flex-wrap:wrap;gap:8px}
+.fo-src .chip.used{opacity:.25;pointer-events:none}
+.fo-sol{font-size:15px;color:var(--mut)}
+.fo-dst .chip.ok{background:#2ecc71;color:#fff}.fo-dst .chip.bad{background:#e74c3c;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1 onclick="home()">🔬 <span class="t-long">Misión Ciencias · The Interaction Function</span><span class="t-short">Ciencias</span></h1>
+  <div class="hud"><span class="pill" id="xp">⭐ 0 XP</span><span class="pill" id="streak">🔥 0</span></div>
+</header>
+<main id="app"></main>
+
+<script src="../ciencias-relacion/bancos.js?v=1"></script>
+<script>
+/* Ciencias de 5º, «The Interaction Function & Coordination» (Natural Science, en inglés). Sin examen del cole: beta el 10-dic.
+   Decidido con el padre el 8-dic (ronda de preguntas y artefacto «Ciencias de 5º», rondas 1 a 5):
+   - 8 bloques con nota; rotular el ojo, el oído y el esqueleto vale doble.
+   - Cada órgano en tres tiempos sobre la figura 3D realista: mira cómo funciona (se desarma con sus nombres), rotúlalo (toca la
+     pieza que se pide) y ordena el camino (la luz, el sonido, el olor, el músculo que tira del hueso).
+   - Ruta de 35 a 40 minutos en un día, intercalando lo difícil y lo fácil. Examen de 20 preguntas en 30 minutos.
+   - La ortografía en inglés cuenta (las mayúsculas, no). Ningún nombre de niño ni del colegio.
+   Los bancos de preguntas están en bancos.js (sacados de las diez fichas). Las figuras son las del artefacto, en
+   ciencias-relacion/figuras/juego.html, que este juego abre dentro de cada ejercicio. */
+
+/* ================== LAS FIGURAS ================== */
+const BETA=location.pathname.includes('ciencias-relacion-beta'); // en la beta, lo que está en pruebas (8-dic: «✋ Mover» en el esqueleto)
+const FIG_BASE=location.pathname.includes('ciencias-relacion-beta')?'../ciencias-relacion/figuras/':'figuras/';
+// cada figura: qué archivo abre y con qué nombre se llama cada pieza en inglés (n = la pieza en la figura)
+const ROT={
+ ojo:{fig:'cabeza',org:'ojo',p:[['ojo_cornea','Cornea'],['ojo_iris','Iris'],['ojo_cristalino','Lens'],['ojo_retina','Retina'],['ojo_nervio','Optic nerve']]},
+ oido:{fig:'cabeza',org:'oido',p:[['oido_oreja','Outer ear (pinna)'],['oido_conducto','Ear canal'],['oido_timpano','Eardrum'],['oido_martillo','Hammer'],['oido_yunque','Anvil'],['oido_estribo','Stirrup'],['oido_coclea','Cochlea'],['oido_nervio','Auditory nerve']]},
+ nariz:{fig:'cabeza',org:'nariz',p:[['nariz_cavidad','Nasal cavity'],['nariz_bulbo','Olfactory bulb'],['nariz_receptores','Olfactory receptors']]},
+ lengua:{fig:'cabeza',org:'lengua',p:[['lengua_sweet','Sweet'],['lengua_salty','Salty'],['lengua_sour','Sour'],['lengua_bitter','Bitter'],['lengua_umami','Umami']]},
+ tacto:{fig:'cabeza',org:'tacto',p:[['tacto_epidermis','Epidermis'],['tacto_dermis','Dermis'],['tacto_temperatura','Temperature receptor'],['tacto_textura','Texture receptor'],['tacto_presion','Pressure receptor'],['tacto_dolor','Pain receptor']]},
+ esqueleto:{fig:'esqueleto',p:['Skull','Vertebrae (spine)','Sternum','Ribs','Humerus','Radius','Ulna','Pelvis','Femur','Fibula'].map(n=>[n,n==='Vertebrae (spine)'?'Vertebrae (spine)':n])},
+ brazo:{fig:'brazo',p:['Biceps','Triceps','Tendon','Humerus','Radius','Ulna'].map(n=>[n,n])},
+ flexible:{fig:'flexible',p:[['Cartilage','Cartilage'],['Joint capsule','Joint capsule'],['Ligaments (bone to bone)','Ligaments']]},
+ fija:{fig:'fija',p:[]},semi:{fig:'semi',p:[]},
+};
+const HUESO_ROTULA=ROT.esqueleto.p; // rotular el esqueleto (lo nombra temario.json)
+// para ordenar: qué pieza se enciende al poner cada paso (por palabras de la ficha)
+const ENCIENDE={
+ ojo:[[/cornea/,'ojo_cornea'],[/pupil|iris/,'ojo_iris'],[/lens/,'ojo_cristalino'],[/retina/,'ojo_retina'],[/optic|nerve/,'ojo_nervio']],
+ oido:[[/pinna|outer/,'oido_oreja'],[/canal/,'oido_conducto'],[/eardrum/,'oido_timpano'],[/hammer|ossicle/,'oido_martillo'],[/anvil/,'oido_yunque'],[/stirrup/,'oido_estribo'],[/cochlea/,'oido_coclea'],[/auditory|nerve/,'oido_nervio']],
+ nariz:[[/receptor|detect/,'nariz_receptores'],[/bulb/,'nariz_bulbo'],[/nerve|brain|message|signal/,'nariz_nervio'],[/cavity|nose|enter|particle|air/,'nariz_cavidad']],
+ brazo:[[/muscle|contract/,'Biceps'],[/tendon/,'Tendon'],[/bone/,'Radius']],
+};
+const piezaDe=(org,txt)=>{const t=txt.toLowerCase();const e=(ENCIENDE[org]||[]).find(([r])=>r.test(t));return e?e[1]:null};
+// abre la figura en un marco y avisa cuando está lista (con su API: __cabeza o __cuerpo)
+function abreFigura(caja,cfg,modo,listo){
+  // antes de abrir otra, se cierra la anterior del todo (about:blank dispara su «pagehide» y suelta la memoria 3D)
+  document.querySelectorAll('iframe[data-fig]').forEach(f=>{try{f.src='about:blank'}catch(e){}f.remove()});
+  const fig=ROT[cfg].fig,org=ROT[cfg].org||'';
+  caja.innerHTML=`<iframe data-fig title="Figura 3D" src="${FIG_BASE}juego.html?fig=${fig}&org=${org}&modo=${modo}${BETA?'&mover=1':''}"></iframe><div class="fg-carga">Cargando la figura…</div>`;
+  const fr=caja.querySelector('iframe'),t0=Date.now();
+  fr.addEventListener('load',()=>{const c=caja.querySelector('.fg-carga');if(c&&!c.textContent.startsWith('No '))c.hidden=true});
+  const mira=setInterval(()=>{if(!fr.isConnected){clearInterval(mira);return}
+    const w=fr.contentWindow,api=w&&(w.__cabeza||w.__cuerpo);
+    if(api&&api.listo){clearInterval(mira);setTimeout(()=>{const c=caja.querySelector('.fg-carga');if(c)c.hidden=true;listo(api)},300)}
+    else if(Date.now()-t0>45000){clearInterval(mira);const c=caja.querySelector('.fg-carga');if(c)c.textContent='No se ha podido cargar la figura.';listo(null)}},120);
+}
+const VERDE=0x2ecc71,ROJO=0xe74c3c,ORO=0xffb02e;
+
+/* ================== LOS EJERCICIOS SOBRE LA FIGURA (formatos propios: JUEGO.pasos) ================== */
+/* fig: {cfg, modo:'mira'|'rotula', q, puntos (mira), pide:[[pieza, nombre]] (rotula)}
+   orden: {q, items (en orden), cfg?, ex} */
+const PASOS={
+ fig(st,s,done){
+  st.innerHTML=`<div class="fg"><div class="fg-3d"></div><div class="fg-panel"></div></div>`;
+  const panel=st.querySelector('.fg-panel'),caja=st.querySelector('.fg-3d');
+  if(s.modo==='mira'){
+    panel.innerHTML=`<div class="fg-pide">${s.q}</div><ul class="fg-lista">${s.puntos.map(p=>`<li>${p}</li>`).join('')}</ul>
+      <div class="hint">Gírala con el dedo. «Desarmar» la abre en sus piezas.</div><button class="btn" id="fok">Got it! ➜</button>`;
+    abreFigura(caja,s.cfg,'mira',()=>{});
+    $('#fok').onclick=()=>{$('#fok').remove();son('tap');done(0,0,'👀 ¡Ahora ya sabes cómo funciona!')};
+    return;
+  }
+  // rotula: toca la pieza que se pide; solo cuenta el primer toque de cada una
+  let i=0,ok=0;const res=[];
+  panel.innerHTML=`<div class="fg-pide" id="fpide">Cargando…</div><div class="fg-puntos">${s.pide.map((_,k)=>`<span data-k="${k}">${k+1}</span>`).join('')}</div><div class="hint">Toca la pieza en la figura. Puedes girarla.</div>`;
+  abreFigura(caja,s.cfg,'rotula',api=>{
+    if(!api){done(0,0,'No se ha podido cargar la figura: sigue con el siguiente ejercicio.');return}
+    const vistos=[];api.rotulos(vistos);
+    const pinta=()=>{st.querySelectorAll('.fg-puntos span').forEach((e,k)=>e.className=res[k]||(k===i?'now':''));
+      if(i<s.pide.length)$('#fpide').innerHTML=`Tap the <b>${esc(s.pide[i][1])}</b>`;};
+    pinta();window._S.listo=true;
+    let ocupado=false;
+    api.onToca=(n,_,cerca=[])=>{if(ocupado||i>=s.pide.length)return;ocupado=true;
+      const [bien,nom]=s.pide[i],acierto=n===bien||cerca.includes(bien);if(acierto)n=bien;
+      vistos.push(bien);api.rotulos(vistos);
+      if(acierto){ok++;res[i]='ok';api.marca(bien,VERDE);win(5);$('#fpide').innerHTML=`✅ <b>${esc(nom)}</b>`}
+      else{res[i]='bad';if(n)api.marca(n,ROJO);api.marca(bien,ORO);lose();$('#fpide').innerHTML=`❌ This is the <b>${esc(nom)}</b>`}
+      pinta();
+      setTimeout(()=>{if(n&&n!==bien)api.marca(n,null);api.marca(bien,acierto?VERDE:null);i++;ocupado=false;
+        if(i<s.pide.length)pinta();
+        else{api.onToca=null;$('#fpide').innerHTML=ok===s.pide.length?'✅ ¡Rotulada!':`${ok} de ${s.pide.length} a la primera`;done(ok,s.pide.length,ok===s.pide.length?'✅ ¡Todas a la primera!':`${ok} de ${s.pide.length} a la primera. Mira los nombres en la figura.`)}},acierto?700:1500);
+    };
+  });
+ },
+ orden(st,s,done){
+  const conFig=!!s.cfg,org=conFig?(ROT[s.cfg].org||s.cfg):null;
+  st.innerHTML=`<div class="${conFig?'fg':''}">${conFig?'<div class="fg-3d"></div>':''}<div class="fg-panel">
+    <div class="fg-pide">${esc(s.q)}</div><div class="hint">Toca los pasos en orden. Toca uno de arriba para quitarlo.</div>
+    <div class="fo-dst" id="fodst"></div><div class="fo-src" id="fosrc">${shuf(s.items.map((w,k)=>({w,k}))).map(c=>`<button class="chip" data-k="${c.k}">${esc(c.w)}</button>`).join('')}</div>
+    <button class="btn" id="fchk">Check ✔</button><div class="fo-sol" id="fosol"></div></div></div>`;
+  let api=null,puesto=[];
+  if(conFig)abreFigura(st.querySelector('.fg-3d'),s.cfg,'orden',a=>{api=a;if(a)a.rotulos([]);});
+  const luz=()=>{if(!api)return;s.items.forEach(w=>{const p=piezaDe(org,w);if(p)api.marca(p,null)});puesto.forEach(k=>{const p=piezaDe(org,s.items[k]);if(p)api.marca(p,ORO)})};
+  const pinta=()=>{$('#fodst').innerHTML=puesto.map((k,n)=>`<button class="chip" data-n="${n}" data-p="${n+1}.">${esc(s.items[k])}</button>`).join('');
+    st.querySelectorAll('#fosrc .chip').forEach(b=>b.classList.toggle('used',puesto.includes(+b.dataset.k)));
+    st.querySelectorAll('#fodst .chip').forEach(b=>b.onclick=()=>{puesto.splice(+b.dataset.n,1);pinta()});luz()};
+  st.querySelectorAll('#fosrc .chip').forEach(b=>b.onclick=()=>{puesto.push(+b.dataset.k);son('tap');pinta()});
+  $('#fchk').onclick=()=>{
+    if(puesto.length<s.items.length){$('#fb').textContent='Faltan pasos 😉';return}
+    const bien=puesto.filter((k,n)=>k===n).length;
+    st.querySelectorAll('#fodst .chip').forEach((b,n)=>{b.classList.add(puesto[n]===n?'ok':'bad');b.onclick=null});
+    st.querySelectorAll('#fosrc .chip').forEach(b=>b.disabled=true);$('#fchk').remove();
+    $('#fosol').innerHTML='✔ '+s.items.map(esc).join(' → ');
+    bien===s.items.length?win(10):lose();
+    done(bien,s.items.length,(bien===s.items.length?'✅ ¡En orden! ':`❌ ${bien} de ${s.items.length} en su sitio. `)+(s.ex?`<span style="color:var(--mut)">${esc(s.ex)}</span>`:''));
+  };
+ },
+};
+
+/* ================== DATOS DE LOS BLOQUES ================== */
+const BLOCKS=[{k:'inter',n:'The interaction function',w:1},{k:'ojo',n:'Sight: the eye',w:2},{k:'oido',n:'Hearing: the ear',w:2},{k:'nariz',n:'Smell and taste',w:1},
+ {k:'piel',n:'Touch: the skin',w:1},{k:'hueso',n:'The skeleton and the joints',w:2},{k:'musc',n:'Muscles and tendons',w:1},{k:'habito',n:'Healthy habits',w:1}];
+const MIC=[['inter','⚡'],['ojo','👁️'],['oido','👂'],['nariz','👃'],['piel','✋'],['hueso','🦴'],['musc','💪'],['habito','🍎'],['exam','👑'],['arcade','🎮']];
+const MIRA={
+ ojo:{q:'👁️ How the eye works',puntos:['Light goes in through the <b>cornea</b> and the <b>pupil</b> (the hole in the <b>iris</b>).','The <b>lens</b> focuses the light on the <b>retina</b>.','The retina turns light into nerve impulses.','The <b>optic nerve</b> carries the images to the brain.']},
+ oido:{q:'👂 How the ear works',puntos:['The <b>outer ear (pinna)</b> and the <b>ear canal</b> funnel the sound waves.','The <b>eardrum</b> vibrates.','The <b>hammer, anvil and stirrup</b> multiply the vibrations.','The <b>cochlea</b> turns them into nerve messages and the <b>auditory nerve</b> takes them to the brain.']},
+ nariz:{q:'👃 How we smell',puntos:['Air carries chemical particles into the <b>nasal cavity</b>.','The <b>olfactory bulb</b> detects them.','It sends smell signals to the brain.','Smell and taste work together: with a blocked nose, food has less taste.']},
+ tacto:{q:'✋ The skin, the largest organ',puntos:['<b>Epidermis</b>: the protective outer layer.','<b>Dermis</b>: the inner layer, with the receptors.','Receptors detect <b>temperature</b>, <b>texture</b>, <b>pressure</b> and <b>pain</b>.','The nerves take the message to the brain.']},
+ fija:{q:'🔩 Fixed joints',puntos:['The bones of the <b>skull</b> fit together like a puzzle.','They do <b>not move</b>: a fixed joint.']},
+ semi:{q:'🔩 Semi-flexible joints',puntos:['Between the <b>vertebrae</b> there are flexible discs.','They allow <b>very small movements</b>.']},
+ flexible:{q:'🔩 Flexible joints',puntos:['The knee, the elbow and the shoulder allow a <b>wide range of movement</b>.','<b>Cartilage</b> covers the ends of the bones.','<b>Ligaments</b> are tough, elastic bands that connect <b>bone to bone</b>.']},
+ brazo:{q:'💪 How the arm moves',puntos:['To <b>bend (flex)</b> the elbow, the <b>biceps contracts</b> and the <b>triceps relaxes</b>.','To <b>straighten (extend)</b> it, the triceps contracts and the biceps relaxes.','The muscle pulls the <b>tendon</b>, the tendon pulls the <b>bone</b>: movement!']},
+};
+const mira=k=>({t:'fig',modo:'mira',cfg:k,...MIRA[k],sub:'Mira cómo funciona'});
+const rotula=(k,n)=>({t:'fig',modo:'rotula',cfg:k,pide:pick(ROT[k].p,Math.min(n,ROT[k].p.length)),sub:'Rotula la figura: toca la pieza que se pide'});
+const ordena=(lista,cfg)=>({t:'orden',...pick(lista,1)[0],cfg,sub:'Ordena el camino'});
+const S=(t,x,sub)=>({t,...x,sub});
+const escribe=x=>S('type',x,'Escríbelo en inglés: la ortografía cuenta');
+const test=x=>S('mc',x,'Elige la respuesta');
+
+/* ================== MISIONES ================== */
+const R={
+ inter(){runSteps('⚡ The interaction function',[...pick(INTER_MC,3).map(test),ordena(INTER_ORDEN),S('lines',pick(SENT_LINES,1)[0],'Toca uno y luego su pareja'),
+   ...pick(SENT_MC,2).map(test),...pick(INTER_ESCRIBE,2).map(escribe),...pick(SENT_ESCRIBE,2).map(escribe)],'inter',R.inter,'⚡')},
+ ojo(){runSteps('👁️ Sight: the eye',[mira('ojo'),rotula('ojo',5),ordena(OJO_ORDEN,'ojo'),...pick(OJO_MC,3).map(test),...pick(OJO_ESCRIBE,3).map(escribe)],'ojo',R.ojo,'👁️')},
+ oido(){runSteps('👂 Hearing: the ear',[mira('oido'),rotula('oido',6),ordena(OIDO_ORDEN,'oido'),...pick(OIDO_MC,3).map(test),...pick(OIDO_ESCRIBE,3).map(escribe)],'oido',R.oido,'👂')},
+ nariz(){runSteps('👃 Smell and taste',[mira('nariz'),ordena(NARIZ_ORDEN,'nariz'),rotula('lengua',5),S('bins',pick(GUSTO_BINS,1)[0],'Arrastra cada alimento a su sabor'),
+   ...pick(NARIZ_MC,2).map(test),...pick(GUSTO_MC,2).map(test),...pick(NARIZ_ESCRIBE,1).map(escribe),...pick(GUSTO_ESCRIBE,2).map(escribe)],'nariz',R.nariz,'👃')},
+ piel(){runSteps('✋ Touch: the skin',[mira('tacto'),rotula('tacto',4),S('bins',pick(PIEL_BINS,1)[0],'¿Qué receptor lo nota?'),...pick(PIEL_MC,3).map(test),...pick(PIEL_ESCRIBE,3).map(escribe)],'piel',R.piel,'✋')},
+ hueso(){runSteps('🦴 The skeleton and the joints',[rotula('esqueleto',6),mira(pick(['fija','semi','flexible'],1)[0]),rotula('flexible',3),S('lines',pick(HUESO_LINES,1)[0],'Toca uno y luego su pareja'),
+   S('bins',pick(ARTIC_BINS,1)[0],'Fija, semiflexible o flexible'),...pick(HUESO_MC,2).map(test),...pick(ARTIC_MC,2).map(test),...pick(HUESO_ESCRIBE,3).map(escribe),...pick(ARTIC_ESCRIBE,2).map(escribe)],'hueso',R.hueso,'🦴')},
+ musc(){runSteps('💪 Muscles and tendons',[mira('brazo'),rotula('brazo',4),ordena(TENDON_ORDEN,'brazo'),S('bins',pick(BRAZO_BINS,1)[0],'¿Qué músculo se contrae?'),S('bins',pick(MUSC_BINS,1)[0],'Clasifica cada una'),
+   ...pick(MUSC_MC,2).map(test),...pick(BRAZO_MC,2).map(test),...pick(MUSC_ESCRIBE,2).map(escribe),...pick(BRAZO_ESCRIBE,2).map(escribe)],'musc',R.musc,'💪')},
+ habito(){runSteps('🍎 Healthy habits',[...pick(HABITO_SWIPE,5).map(x=>S('swipe',x,'Desliza: derecha si es verdad, izquierda si no')),...pick(HABITO_MC,3).map(test),...pick(HABITO_ESCRIBE,3).map(escribe)],'habito',R.habito,'🍎')},
+};
+// la ruta: un día de 35 a 40 minutos, intercalando lo difícil y lo fácil (el padre, 8-dic)
+const ROUTE_ST=[
+ {k:'ojo',n:'The eye',ic:'👁️',min:6},{k:'inter',n:'The interaction function',ic:'⚡',min:4},{k:'oido',n:'The ear',ic:'👂',min:6},{k:'piel',n:'The skin',ic:'✋',min:4},
+ {k:'hueso',n:'Skeleton and joints',ic:'🦴',min:7},{k:'habito',n:'Healthy habits',ic:'🍎',min:3},{k:'musc',n:'Muscles and tendons',ic:'💪',min:6},{k:'nariz',n:'Smell and taste',ic:'👃',min:4}];
+
+/* ================== EXAMEN: test, escribir, rotular en la figura y ordenar ================== */
+const TODO_MC=()=>[...INTER_MC,...SENT_MC,...OJO_MC,...OIDO_MC,...NARIZ_MC,...GUSTO_MC,...PIEL_MC,...HUESO_MC,...ARTIC_MC,...MUSC_MC,...BRAZO_MC,...HABITO_MC];
+const TODO_ESCRIBE=()=>[...INTER_ESCRIBE,...OJO_ESCRIBE,...OIDO_ESCRIBE,...NARIZ_ESCRIBE,...GUSTO_ESCRIBE,...PIEL_ESCRIBE,...HUESO_ESCRIBE,...ARTIC_ESCRIBE,...MUSC_ESCRIBE,...BRAZO_ESCRIBE,...HABITO_ESCRIBE];
+function examenPropio(q,el,fin){
+  if(q.tipo==='rotula'){
+    el.innerHTML=`<div class="fg"><div class="fg-3d"></div><div class="fg-panel"><div class="hint">Toca la pieza en la figura (solo vale el primer toque).</div><button class="btn sec" id="rsig">Siguiente ➜</button></div></div>`;
+    let hecho=false;const sal=(b,yo)=>{if(hecho)return;hecho=true;fin(b,yo)};
+    $('#rsig').onclick=()=>sal(false,'');
+    abreFigura(el.querySelector('.fg-3d'),q.cfg,'rotula',api=>{if(!api)return;api.rotulos([]);
+      api.onToca=(n,nom,cerca=[])=>{api.onToca=null;if(cerca.includes(q.n))n=q.n;api.marca(n||'',ORO);const yo=(ROT[q.cfg].p.find(p=>p[0]===n)||[0,nom||'otra pieza'])[1];setTimeout(()=>sal(n===q.n,yo),350)}});
+    return;
+  }
+  // ordenar: se pone el orden y «Siguiente»; solo vale si está entero bien
+  el.innerHTML=`<div class="fo-dst" id="fodst"></div><div class="fo-src" id="fosrc">${shuf(q.items.map((w,k)=>({w,k}))).map(c=>`<button class="chip" data-k="${c.k}">${esc(c.w)}</button>`).join('')}</div><button class="btn" id="rsig">Siguiente ➜</button>`;
+  const puesto=[];const pinta=()=>{$('#fodst').innerHTML=puesto.map((k,n)=>`<button class="chip" data-n="${n}" data-p="${n+1}.">${esc(q.items[k])}</button>`).join('');
+    el.querySelectorAll('#fosrc .chip').forEach(b=>b.classList.toggle('used',puesto.includes(+b.dataset.k)));el.querySelectorAll('#fodst .chip').forEach(b=>b.onclick=()=>{puesto.splice(+b.dataset.n,1);pinta()})};
+  el.querySelectorAll('#fosrc .chip').forEach(b=>b.onclick=()=>{puesto.push(+b.dataset.k);pinta()});
+  $('#rsig').onclick=()=>fin(puesto.length===q.items.length&&puesto.every((k,n)=>k===n),puesto.map(k=>q.items[k]).join(' → '));
+}
+
+/* ================== CONFIGURACIÓN PARA EL MOTOR ================== */
+const JUEGO={
+ id:'ciencias-relacion',
+ marca:'Ciencias · The Interaction Function',
+ codigo:'MISIÓN CIENCIAS · INTERACTION',
+ curso:5, estilo:4, voz:'en-GB', tildesCuentan:false,
+ claves:{estado:'ciencias_relacion',ruta:'ciencias_relacion_ruta',arcade:'ciencias_relacion_arcade',nombre:'mision_name'},
+ saludo:'Los sentidos, el esqueleto, las articulaciones y los músculos, en 3D. Toca, gira y desarma las figuras. La ortografía en inglés cuenta.',
+ notaBoletin:'Solo cuenta la primera respuesta. Rotular el ojo, el oído y el esqueleto vale doble, porque es lo más parecido al examen.',
+ menu:[
+   ['#','⚡ How we react'],
+   ['inter','⚡','The interaction function','Stimulus, coordination and response'],
+   ['#','👁️ The senses'],
+   ['ojo','👁️','Sight: the eye','Label it and follow the light'],
+   ['oido','👂','Hearing: the ear','Label it and follow the sound'],
+   ['nariz','👃','Smell and taste','The nose and the tongue'],
+   ['piel','✋','Touch: the skin','Epidermis, dermis and receptors'],
+   ['#','🦴 The locomotor system'],
+   ['hueso','🦴','Skeleton and joints','The ten bones and three joints'],
+   ['musc','💪','Muscles and tendons','Biceps, triceps and tendons'],
+   ['habito','🍎','Healthy habits','Look after your body'],
+   ['#','👑 Examen'],
+   ['exam','👑','EXAMEN FINAL','20 preguntas · 30 minutos'],
+   ['#','🎮 Arcade'],
+   ['arcade','🎮','Arcade','Para cuando lo hayas jugado todo'],
+ ],
+ chuleta:`<div class="box"><h2>📘 Chuleta rápida</h2>
+<table class="rules">
+<tr><td><b>Interaction function:</b> stimulus → receptor (senses) → coordinator (brain) → effector (muscles) → response.</td></tr>
+<tr><td><b>Eye:</b> cornea and lens focus the light · iris (coloured) and pupil (the hole) · retina turns light into impulses · optic nerve to the brain.</td></tr>
+<tr><td><b>Ear:</b> pinna and ear canal → eardrum vibrates → hammer, anvil, stirrup → cochlea → auditory nerve.</td></tr>
+<tr><td><b>Smell and taste:</b> particles → nasal cavity → olfactory bulb → brain · taste buds: sweet, salty, sour, bitter, umami.</td></tr>
+<tr><td><b>Skin:</b> epidermis (outer) and dermis (receptors): temperature, texture, pressure, pain.</td></tr>
+<tr><td><b>Skeleton:</b> 206 bones · support, protection and movement · skull, vertebrae, sternum, ribs, humerus, radius, ulna, pelvis, femur, fibula.</td></tr>
+<tr><td><b>Joints:</b> fixed (skull) · semi-flexible (vertebrae) · flexible (elbow, shoulder, knee) · ligaments: bone to bone.</td></tr>
+<tr><td><b>Muscles:</b> contract and relax · tendons: muscle to bone · bend: biceps contracts, triceps relaxes.</td></tr>
+</table></div>`,
+ examen:{min:30,dia:'el examen',preguntas(){
+   /* 9 de test, 5 escritas, 4 de rotular en la figura (ojo, oído, esqueleto y brazo) y 2 de ordenar un camino */
+   const esc_=pick(TODO_ESCRIBE(),5).map(x=>({q:x.q.replace(/<[^>]+>/g,''),escribe:x.acc,a:x.show}));
+   const rot=['ojo','oido','esqueleto','brazo'].map(k=>{const [n,nom]=pick(ROT[k].p,1)[0];return {q:`Tap the ${nom}`,propio:true,tipo:'rotula',cfg:k,n,a:nom}});
+   const ord=pick([...OJO_ORDEN,...OIDO_ORDEN,...NARIZ_ORDEN,...TENDON_ORDEN,...INTER_ORDEN],2).map(x=>({q:x.q,propio:true,tipo:'orden',items:x.items,a:x.items.join(' → ')}));
+   return shuf([...pick(TODO_MC(),9),...esc_,...rot,...ord]);
+ }},
+ examenPropio,
+ pasos:PASOS,
+ ruta:{facil:true,minutos:'35 a 40',partes:[],estacion(){},textoFin:'Repasa lo que tengas en amarillo o en rojo y después haz el examen final: 20 preguntas en 30 minutos.'},
+ arcade:{
+  /* El arcade propio (Impulso nervioso y Arma el esqueleto) llega después de la beta (el padre, 8-dic: «puede llegar el viernes»).
+     Mientras, los cuatro modos comunes del motor con las preguntas del tema */
+  bloques:[{k:'mix',n:'Todo mezclado',ic:'🎲'},{k:'sentidos',n:'The senses',ic:'👁️'},{k:'cuerpo',n:'Bones and muscles',ic:'🦴'}],
+  jefes:{mix:['🦖','Rex del Cuerpo'],sentidos:['👾','Monstruo de los Sentidos'],cuerpo:['💀','Esqueleto Gigante']},
+  test(k){const m={sentidos:()=>[...SENT_MC,...OJO_MC,...OIDO_MC,...NARIZ_MC,...GUSTO_MC,...PIEL_MC],cuerpo:()=>[...HUESO_MC,...ARTIC_MC,...MUSC_MC,...BRAZO_MC],mix:TODO_MC};return m[k]().map(q=>({...q}))},
+  deletreo(){return pick(TODO_ESCRIBE().filter(x=>/^[a-z ]+$/i.test(x.show)&&x.show.length<=14),10).map(x=>({q:x.q.replace(/<[^>]+>/g,''),h:x.show,a:x.show}))},
+ },
+};
+</script>
+<script src="../motor-beta/piel.js?v=35"></script>
+<script src="../motor-beta/motor.js?v=36"></script>
+</body>
+</html>

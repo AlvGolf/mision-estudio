@@ -34,7 +34,7 @@ html,body{height:100%;background:transparent;font-family:'Fredoka',system-ui,san
 .btn{font:600 15px 'Fredoka',sans-serif;min-height:44px;padding:8px 13px;border-radius:12px;border:1px solid #0000001f;background:#fffffff2;color:#1d1b19;cursor:pointer}
 .btn.prin{background:#1d1b19;color:#fff}
 .btn[hidden]{display:none}
-body.quieto .barra .btn:not(#centrar):not(#centrar2),body.quieto .ficha,body.quieto .pasos{display:none !important}
+body.quieto .barra .btn:not(#centrar):not(#centrar2):not(#mover2),body.quieto .ficha,body.quieto .pasos{display:none !important}
 </style>
 </head>
 <body>
@@ -52,7 +52,7 @@ if (fig === 'cabeza') {
   document.body.insertAdjacentHTML('afterbegin', `<div class="estudio" id="estudio2" data-modelo="cuerpo.glb" data-modo="${fig}">
     <div class="cargando" id="cargando2">Cargando…</div><div class="rotulos" id="rotulos2"></div><div class="miga" id="miga2"></div><div class="ficha" id="ficha2"></div>
     <div class="pasos" id="pasos2" hidden><span>1 · Muscle contracts</span><span>2 · Pulls tendon</span><span>3 · Pulls bone</span><span>4 · Movement</span></div>
-    <div class="barra"><button class="btn prin" id="armar2">Desarmar</button><button class="btn" id="doblar2" hidden>Doblar</button><button class="btn" id="pausa2">⏸ Pausa</button><button class="btn" id="centrar2">↺ Centrar</button></div></div>`);
+    <div class="barra"><button class="btn prin" id="armar2">Desarmar</button><button class="btn" id="doblar2" hidden>Doblar</button><button class="btn" id="pausa2">⏸ Pausa</button><button class="btn" id="mover2" hidden>✋ Mover</button><button class="btn" id="centrar2">↺ Centrar</button></div></div>`);
   await import('./cuerpo.js');
 }
 window.dispatchEvent(new Event('figura-lista'));

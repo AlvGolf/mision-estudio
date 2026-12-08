@@ -98,6 +98,7 @@ Un mensaje de voz pidió un «reto»: le pones la fecha del examen y el juego re
 
 ## Pendiente del padre
 
+- **Ciencias de 5º: probar «✋ Mover» en la beta** (https://alvgolf.github.io/mision-estudio/ciencias-relacion-beta/, en el esqueleto: arrastrar brazos y piernas; el codo dobla hacia delante y la rodilla hacia atrás; «Centrar» lo devuelve). Va con `?mover=1`, que solo pone la beta; al aprobarlo, se quita la condición `BETA` de `ciencias-relacion/index.html` y la beta vuelve a redirigir. El zoom hacia donde se toca ya está en la normal.
 - **Motor común, ancho del ordenador:** el padre pidió (8-dic) que en el ordenador se use todo el ancho en todos los juegos. En Ciencias ya está; para los demás hay que cambiar el motor: diseñarlo en un artefacto y que lo apruebe.
 - **Mates U3: la nota del cole (un 8)** se apunta en la tablet del niño (Mates U3 → boletín → «Apuntarla»): se guarda en el aparato, no en el repositorio.
 

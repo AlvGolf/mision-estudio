@@ -53,6 +53,7 @@
    ciencias-relacion/figuras/juego.html, que este juego abre dentro de cada ejercicio. */
 
 /* ================== LAS FIGURAS ================== */
+const BETA=location.pathname.includes('ciencias-relacion-beta'); // en la beta, lo que está en pruebas (8-dic: «✋ Mover» en el esqueleto)
 const FIG_BASE=location.pathname.includes('ciencias-relacion-beta')?'../ciencias-relacion/figuras/':'figuras/';
 // cada figura: qué archivo abre y con qué nombre se llama cada pieza en inglés (n = la pieza en la figura)
 const ROT={
@@ -80,7 +81,7 @@ function abreFigura(caja,cfg,modo,listo){
   // antes de abrir otra, se cierra la anterior del todo (about:blank dispara su «pagehide» y suelta la memoria 3D)
   document.querySelectorAll('iframe[data-fig]').forEach(f=>{try{f.src='about:blank'}catch(e){}f.remove()});
   const fig=ROT[cfg].fig,org=ROT[cfg].org||'';
-  caja.innerHTML=`<iframe data-fig title="Figura 3D" src="${FIG_BASE}juego.html?fig=${fig}&org=${org}&modo=${modo}"></iframe><div class="fg-carga">Cargando la figura…</div>`;
+  caja.innerHTML=`<iframe data-fig title="Figura 3D" src="${FIG_BASE}juego.html?fig=${fig}&org=${org}&modo=${modo}${BETA?'&mover=1':''}"></iframe><div class="fg-carga">Cargando la figura…</div>`;
   const fr=caja.querySelector('iframe'),t0=Date.now();
   fr.addEventListener('load',()=>{const c=caja.querySelector('.fg-carga');if(c&&!c.textContent.startsWith('No '))c.hidden=true});
   const mira=setInterval(()=>{if(!fr.isConnected){clearInterval(mira);return}
