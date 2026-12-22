@@ -79,8 +79,8 @@ function home(){
   const M=JUEGO.menu;
   const NAME=lsGet(JUEGO.claves.nombre);
   if(!NAME){app().innerHTML=`<div class="box center" style="margin-top:30px">${guia('¡Hola! Soy tu guía en Misión Estudio. ¿Cómo te llamas?',{saluda:1,salta:1})}<h2>¿Cómo te llamas?</h2>
-   <p class="sub">Así tu boletín y el ranking llevarán tu nombre.</p>
-   <input class="typ" id="nm" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tu nombre" style="max-width:320px;text-align:center"><br>
+   <p class="sub">Así tu boletín y el ranking llevarán tu nombre. Si pones un mote, mejor. No pongas apellidos: en el ranking lo ve tu clase.</p>
+   <input class="typ" id="nm" maxlength="20" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tu nombre o un mote" style="max-width:320px;text-align:center"><br>
    <button class="btn" id="nmok">¡Vamos! ▶</button><div class="fb" id="nmfb"></div></div>`;
    const go=()=>{const v=$('#nm').value.trim().slice(0,20);if(!v){$('#nmfb').textContent='Escribe tu nombre 😉';return}const vuelve=recuperaPerfil(v);try{localStorage.setItem(JUEGO.claves.nombre,vuelve||v)}catch(e){}if(vuelve)return location.reload();home()};
    if(!escQuieto())[...app().querySelector('.box').children].forEach((el,i)=>{el.style.setProperty('--i',i);el.classList.add('ent')});
@@ -134,15 +134,24 @@ function wireReal(){const b=$('#realx');if(!b)return;
     $('#realok').onclick=ok;inp.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();ok()}};
     const del=$('#realdel');if(del)del.onclick=()=>{REAL=null;save();home()}}}
 /* ===== RANKING DE LA CLASE =====
-   Se actualiza cuando el organizador envía las marcas a Claude. */
+   Las marcas viven en una hoja de Google. 22-dic (privacidad): solo se ven y se suben con el código de la clase, que se
+   escribe una vez en la caja del ranking y se guarda en el aparato, uno por curso (el de 5º y el de 2º son distintos). */
 const API_URL='https://script.google.com/macros/s/AKfycbw7rxTYPt-c99ucT8Rxjcwj1_gMRJkSq0mmjagZlZjuOnpyWtTjAFE299CbkA2MViuwaQ/exec';   /* URL del script de Google (se rellena al montar) */
 const GAME_ID=JUEGO.id;
-let CLASS=[],CLASS_STATE='cargando';
+let CLASS=[],CLASS_STATE='cargando',CODIGO_MAL=false;
+const CLASE_K='mision_clase'+(/_2$/.test(JUEGO.claves.nombre)?'_2':'');
+const codigoClase=()=>(lsGet(CLASE_K)||'').trim();
+function pintaClase(){const c=$('#clase');if(c){c.outerHTML=classBox();wireClass()}}
+/* El código no vale (lo han cambiado o está mal escrito): se olvida y se vuelve a pedir */
+function codigoMalo(){try{localStorage.removeItem(CLASE_K)}catch(e){}CLASS=[];CLASS_STATE='codigo';CODIGO_MAL=true;pintaClase()}
 function loadClass(){
   /* JUEGO.ranking=false: juego sin ranking (p. ej. el de pruebas del motor) */
   if(!API_URL||JUEGO.ranking===false){CLASS_STATE='sin';return}
-  fetch(API_URL+'?juego='+GAME_ID).then(r=>r.json()).then(d=>{
-    CLASS=agrupaRanking(d.rows||[]);
+  if(!codigoClase()){CLASS=[];CLASS_STATE='codigo';pintaClase();return}
+  fetch(API_URL,{method:'POST',body:JSON.stringify({accion:'ranking',juego:GAME_ID,codigo:codigoClase()})}).then(r=>r.json()).then(d=>{
+    if(d.error==='codigo')return codigoMalo();
+    if(!d.ok)throw 0;
+    CODIGO_MAL=false;CLASS=agrupaRanking(d.rows||[]);
     CLASS_STATE='ok';const c=$('#clase');if(c){c.outerHTML=classBox();wireClass();if(window._msg){$('#sfb').textContent=window._msg;window._msg=''}}
   }).catch(()=>{CLASS_STATE='err';const c=$('#clase');if(c){c.outerHTML=classBox();wireClass()}});
 }
@@ -157,11 +166,15 @@ function agrupaRanking(rows){const by={},num=v=>v===''||v==null||isNaN(+v)?null:
       sb:x.desglose?Object.fromEntries(MIC.map(([k],i)=>[k,+String(x.desglose).replace(/\D/g,'')[i]||0])):null,f:x.fecha,vu}})}
 function chk(s){let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))%1679616;return x.toString(36).toUpperCase().padStart(4,'0')}
 function classBox(){
+  if(CLASS_STATE=='codigo')return `<div class="box" id="clase"><h2>🏫 Ranking de la clase</h2>
+  <p class="sub">Escribe el código de tu clase para ver el ranking y subir tu marca. Solo hace falta una vez. Si no lo tienes, pídeselo a tu familia: puedes jugar igual sin él.</p>
+  <div class="row2"><input class="typ" id="ccod" maxlength="20" aria-label="Código de clase" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Código de clase"><button class="btn" id="ccok" style="margin-top:0">🔑 Entrar</button></div>
+  <div class="fb" id="ccfb">${CODIGO_MAL?'❌ Ese código no vale. Míralo bien y escríbelo otra vez.':''}</div>${importBox()}</div>`;
   if(CLASS_STATE!='ok')return `<div class="box" id="clase"><h2>🏫 Ranking de la clase</h2><p class="sub">${CLASS_STATE=='cargando'?'Cargando el ranking… ⏳':CLASS_STATE=='sin'?'El ranking aún no está conectado.':'No se ha podido cargar el ranking. Prueba a recargar dentro de un rato.'}</p>${importBox()}</div>`;
   const rows=[...CLASS].sort((a,b)=>(b.nota??-1)-(a.nota??-1)||b.xp-a.xp);
   const med=['🥇','🥈','🥉'];
   return `<div class="box" id="clase"><h2>🏫 Ranking de la clase</h2>
-  <p class="sub">Pulsa 📤 para subir tu marca. Ordenado por nota; si empatan, por XP. <button class="tab" id="crel" style="font-size:12px;padding:3px 10px">🔄 actualizar</button></p>
+  <p class="sub">Pulsa 📤 para subir tu marca. Ordenado por nota; si empatan, por XP. <button class="tab" id="crel" style="font-size:12px;padding:3px 10px">🔄 actualizar</button> <button class="tab" id="ccam" style="font-size:12px;padding:3px 10px">🔑 cambiar código</button></p>
   ${rows.length?`<div class="rk-list">${rows.map((r,i)=>`<div class="rk${String(r.n||'').trim().toLowerCase()===String(lsGet(JUEGO.claves.nombre)||'').trim().toLowerCase()?' yo':''}" style="--i:${Math.min(i,12)}"><div class="rk-m">${med[i]||(i+1)+'.'}</div><div class="rk-b"><div class="rk-n">${esc(r.n)}</div><div class="rk-s"><span>📊 <b>${r.nota!=null?fmt(r.nota):'–'}</b></span><span>👑 ${r.ex!=null?fmt(r.ex):'–'}</span><span>⭐ ${r.xp}</span><span>★ ${r.st}/${MAXST}</span><span>🔥 ${r.bs}</span></div>${r.vu&&Object.keys(r.vu).some(v=>v>1)?`<div class="rk-vu">👑 ${Object.entries(r.vu).sort((a,b)=>a[0]-b[0]).map(([v,e])=>`Vuelta ${v}: <b>${fmt(e)}</b>`).join(' · ')}</div>`:''}${r.sb?`<div class="rk-st">${starLine(r.sb)}</div>`:''}</div></div>`).join('')}</div>`
   :'<p style="font-size:18px">Todavía no hay nadie. ¡Juega, pulsa 📤 y sé el primero!</p>'}
   <button class="btn" id="fsend">📤 Subir mi marca al ranking</button>
@@ -173,6 +186,11 @@ function importBox(){if(!JUEGO.importarAntiguo)return '';return `<details style=
 function wireClass(){
   const rel=$('#crel');if(rel)rel.onclick=()=>{CLASS_STATE='cargando';$('#clase').outerHTML=classBox();wireClass();loadClass()};
   const s=$('#fsend');if(s)s.onclick=sendScore;
+  const cam=$('#ccam');if(cam)cam.onclick=()=>{try{localStorage.removeItem(CLASE_K)}catch(e){}CLASS=[];CLASS_STATE='codigo';CODIGO_MAL=false;pintaClase();$('#ccod').focus()};
+  const cok=$('#ccok');if(cok){const entra=()=>{const v=$('#ccod').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if(v.length<8){$('#ccfb').textContent='El código tiene 8 letras y números 😉';return}
+      try{localStorage.setItem(CLASE_K,v)}catch(e){}CODIGO_MAL=false;CLASS_STATE='cargando';pintaClase();loadClass()};
+    cok.onclick=entra;$('#ccod').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();entra()}}}
   const io=$('#impok');if(io)io.onclick=()=>{
     try{const t=$('#imp').value.trim();if(!t.startsWith('MISION1:'))throw 0;
       const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(8)))));
@@ -185,10 +203,13 @@ async function sendScore(){
   if(SENDING)return;const fb=$('#sfb');
   if(!API_URL||JUEGO.ranking===false){fb.textContent='Este juego no tiene ranking.';return}
   const n=(lsGet(JUEGO.claves.nombre)||'').trim();if(!n){fb.textContent='Primero pon tu nombre.';return}
+  if(!codigoClase()){fb.textContent='🔑 Primero escribe el código de tu clase en el ranking, en la pantalla de inicio.';return}
   const f=finalNota(),vs=Object.keys(EXV).map(Number),uv=vs.length?Math.max(...vs):null,ex=uv?EXV[uv]:nota('exam');
-  const d={juego:GAME_ID,nombre:n,nota:f.miss?'':f.n,examen:ex==null?'':ex,xp:XP,estrellas:totalStars(),racha:BSTREAK,desglose:MIC.map(([k])=>BEST[k]||0).join(''),vuelta:uv||1};
+  const d={codigo:codigoClase(),juego:GAME_ID,nombre:n,nota:f.miss?'':f.n,examen:ex==null?'':ex,xp:XP,estrellas:totalStars(),racha:BSTREAK,desglose:MIC.map(([k])=>BEST[k]||0).join(''),vuelta:uv||1};
   SENDING=true;fb.textContent='Enviando… 📤';
-  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(d)});const j=await r.json();if(!j.ok)throw 0;
+  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(d)});const j=await r.json();
+    if(j.error==='codigo'){SENDING=false;codigoMalo();if(fb.isConnected)fb.textContent='🔑 El código de tu clase ha cambiado. Escríbelo otra vez en el ranking, en la pantalla de inicio.';return}
+    if(!j.ok)throw 0;
     fb.textContent='✅ ¡Marca subida!';window._msg='✅ ¡Marca subida! Mira tu puesto.';confetti();loadClass();
   }catch(e){fb.textContent='❌ No se ha podido enviar. Revisa la conexión y prueba otra vez.'}
   SENDING=false;

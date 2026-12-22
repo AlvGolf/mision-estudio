@@ -55,7 +55,9 @@ La guía paso a paso es la skill `juego-nuevo` (`.claude/skills/juego-nuevo/SKIL
 
 - Hoja de Google "Ranking Misión", pestaña "Marcas", con Apps Script desplegado como aplicación web (acceso: cualquier usuario).
 - URL: `https://script.google.com/macros/s/AKfycbw7rxTYPt-c99ucT8Rxjcwj1_gMRJkSq0mmjagZlZjuOnpyWtTjAFE299CbkA2MViuwaQ/exec`
-- `GET ?juego=<id>` devuelve las filas. `POST` con JSON `{juego, nombre, nota, examen, xp, estrellas, racha, desglose}` añade una fila.
+- **Con código de clase** (el padre, 18 y 22-dic, por la privacidad de los niños): uno para 5º y otro para 2º. Están solo en las propiedades del script (`CLASES`), nunca aquí; los crea `crearCodigos`. El juego lo pide una vez, en la caja del ranking, y lo guarda en el aparato (`mision_clase`, `mision_clase_2`). Sin código se juega igual, sin ranking.
+- `POST` con JSON `{accion:'ranking', juego, codigo}` devuelve las filas de esa clase; `{codigo, juego, nombre, nota, examen, xp, estrellas, racha, desglose, vuelta}` añade una. `GET` no devuelve ninguna marca. Un código malo responde `{ok:false, error:'codigo'}`.
+- Prueba: `node scripts/probar-ranking.mjs` (con `--normal`, el motor en producción). No llama a Google.
 - Cada juego tiene su `GAME_ID` (p. ej. `ingles-u2`). La beta comparte el `GAME_ID` y el progreso de la normal.
 - El ranking muestra la última marca de cada nombre. El padre tiene una marca de prueba; su nombre no se escribe aquí (está en la lista privada de nombres).
 

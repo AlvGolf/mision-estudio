@@ -97,7 +97,7 @@ for (const juego of juegos) {
       const u = r.request().url();
       if (u.startsWith(BASE) || /fonts\.(googleapis|gstatic)\.com/.test(u)) return r.continue();
       if (/script\.google(usercontent)?\.com/.test(u)) {
-        return r.fulfill({ contentType: 'application/json', body: r.request().method() === 'POST' ? '{"ok":true}' : '{"rows":[]}' });
+        return r.fulfill({ contentType: 'application/json', body: /"accion":"ranking"/.test(r.request().postData() || '') ? '{"ok":true,"rows":[]}' : r.request().method() === 'POST' ? '{"ok":true}' : '{"ok":false,"error":"codigo","rows":[]}' });
       }
       return r.abort();
     });
